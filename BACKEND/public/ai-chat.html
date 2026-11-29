@@ -1,0 +1,3581 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+  <title>AI Health Chat — MediCare</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+    rel="stylesheet" />
+  <style>
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0
+    }
+
+    :root {
+      --cyan: #00d2ff;
+      --cyan-dk: #0891b2;
+      --cyan-btn: #00b4d8;
+      --cyan-badge: rgba(0, 210, 255, 0.08);
+      --bg-dark: #060a12;
+      --bg-card: rgba(12, 19, 34, 0.75);
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --text-main: #ffffff;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --green: #10b981;
+      --danger: #ef4444;
+      --sh-sm: 0 4px 20px rgba(0, 0, 0, 0.5);
+    }
+
+    html,
+    body {
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-dark);
+      color: var(--text-main);
+      font-family: 'Inter', -apple-system, sans-serif;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ════════ PLASMA BACKGROUND ════════ */
+    
+
+    /* ════════ NAVBAR (Matches MediCare Dark Theme) ════════ */
+    .nav {
+      position: relative;
+      z-index: 100;
+      height: 52px;
+      background: rgba(3, 7, 18, 0.65);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      position: relative;
+      z-index: 200;
+      flex-shrink: 0;
+    }
+
+    .nav-toggle {
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .nav-toggle span {
+      display: block;
+      width: 20px;
+      height: 2px;
+      background: #ffffff;
+      border-radius: 2px;
+      transition: all .2s
+    }
+
+    .nav-brand-btn {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 1.1rem;
+      letter-spacing: -0.02em;
+      margin-right: auto;
+      margin-left: 14px;
+    }
+
+    .nav-brand-btn svg {
+      width: 22px;
+      height: 22px;
+      stroke-width: 2.8;
+      color: var(--cyan);
+      background: rgba(0, 210, 255, 0.12);
+      padding: 3px;
+      border-radius: 6px;
+      border: 1px solid rgba(0, 210, 255, 0.25);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 6px
+    }
+
+    .nav-link {
+      padding: 8px 14px;
+      font-size: 0.86rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      text-decoration: none;
+      border-radius: 8px;
+      transition: all .2s;
+    }
+
+    .nav-link:hover {
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.06)
+    }
+
+    .nav-link.active {
+      color: var(--cyan);
+      background: rgba(0, 210, 255, 0.08);
+      font-weight: 600
+    }
+
+    .btn-signin-pill {
+      background: #ffffff;
+      color: #000000;
+      font-size: 0.84rem;
+      font-weight: 700;
+      padding: 8px 20px;
+      border-radius: 9999px;
+      text-decoration: none;
+      transition: all .2s;
+      border: none;
+      cursor: pointer;
+      margin-left: 10px;
+    }
+
+    .btn-signin-pill:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 0 16px rgba(255, 255, 255, 0.3)
+    }
+
+    /* ════════ SIDEBAR DRAWER ════════ */
+    .sb-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.7);
+      z-index: 9998;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .25s ease
+    }
+
+    .sb-overlay.open {
+      opacity: 1;
+      pointer-events: all
+    }
+
+    .sidebar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: 280px;
+      background: #060a12;
+      border-right: 1px solid var(--border-subtle);
+      z-index: 9999;
+      transform: translateX(-100%);
+      transition: transform .25s cubic-bezier(0.4, 0, 0.2, 1);
+      display: flex;
+      flex-direction: column;
+      padding: 24px 18px;
+    }
+
+    .sidebar.open {
+      transform: translateX(0)
+    }
+
+    .sb-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 28px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border-subtle)
+    }
+
+    .sb-label {
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      padding: 0 12px;
+      margin-bottom: 8px
+    }
+
+    .sb-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 11px 14px;
+      border-radius: 10px;
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 0.88rem;
+      font-weight: 500;
+      transition: all .18s;
+      margin-bottom: 3px;
+    }
+
+    .sb-item:hover {
+      background: rgba(255, 255, 255, 0.05);
+      color: #ffffff
+    }
+
+    .sb-item.active {
+      background: rgba(0, 210, 255, 0.1);
+      color: var(--cyan);
+      font-weight: 600
+    }
+
+    .sb-item svg {
+      width: 18px;
+      height: 18px;
+      stroke-width: 2
+    }
+
+    /* ════════ TARGET CURSOR (React Bits) ════════ */
+    .target-cursor {
+      position: fixed;
+      inset: 0;
+      z-index: 2147483647;
+      pointer-events: none;
+      opacity: 0;
+      mix-blend-mode: difference;
+    }
+
+    .target-cursor__corner {
+      position: absolute;
+      top: 0;
+      left: 0;
+      box-sizing: border-box;
+      border-style: solid;
+      border-color: var(--target-cursor-color, #ffffff);
+      transform-origin: 0 0;
+      will-change: transform;
+    }
+
+    .target-cursor__dot {
+      position: absolute;
+      top: 0;
+      left: 0;
+      border-radius: 50%;
+      background: var(--target-cursor-color, #ffffff);
+      will-change: transform;
+    }
+
+    .target-cursor__label {
+      position: absolute;
+      top: 0;
+      left: 0;
+      color: var(--target-cursor-color, #ffffff);
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1;
+      white-space: nowrap;
+      opacity: 0;
+      will-change: transform, opacity;
+      font-family: 'Inter', -apple-system, sans-serif;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      padding: 3px 8px;
+      background: rgba(0, 0, 0, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 4px;
+    }
+
+    /* ════════ MAIN LAYOUT & CHAT ════════ */
+    .main-shell {
+      position: relative;
+      z-index: 10;
+      flex: 1;
+      display: flex;
+      justify-content: center;
+      align-items: stretch;
+      min-height: 0;
+      width: 100%;
+      padding: 10px 16px 14px;
+      box-sizing: border-box;
+      position: relative;
+      z-index: 1;
+    }
+
+    .chat-col {
+      width: 100%;
+      max-width: 960px;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      background: rgba(9, 14, 25, 0.95);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 16px;
+      box-shadow: 0 16px 48px rgba(0, 0, 0, 0.8);
+      overflow: hidden;
+    }
+
+    .chat-header {
+      display: flex !important;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 20px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      background: rgba(14, 22, 38, 0.6);
+      flex-shrink: 0;
+    }
+
+    .chat-header-title {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .chat-header-title svg {
+      color: var(--cyan);
+    }
+
+    .chat-header-sub {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .chat-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      background: rgba(0, 210, 255, 0.08);
+      border: 1px solid rgba(0, 210, 255, 0.25);
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--cyan);
+    }
+
+    .chat-badge .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #10b981;
+      box-shadow: 0 0 8px #10b981;
+    }
+
+    .messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 22px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      scroll-behavior: smooth;
+      min-height: 0;
+    }
+
+    .messages::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .messages::-webkit-scrollbar-track {
+      background: rgba(0, 0, 0, 0.15);
+    }
+
+    .messages::-webkit-scrollbar-thumb {
+      background: rgba(0, 210, 255, 0.22);
+      border-radius: 4px;
+    }
+
+    .messages::-webkit-scrollbar-thumb:hover {
+      background: rgba(0, 210, 255, 0.45);
+    }
+
+    /* ════════ MODERN MESSAGE OUTLAYER DESIGN ════════ */
+    .msg-row {
+      display: flex;
+      gap: 12px;
+      width: 100%;
+      animation: msgIn .24s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+    .msg-row.bot {
+      align-self: flex-start;
+      justify-content: flex-start;
+    }
+    .msg-row.user {
+      align-self: flex-end;
+      justify-content: flex-end;
+    }
+    .msg-avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 4px;
+    }
+    .msg-row.bot .msg-avatar {
+      background: linear-gradient(135deg, rgba(0, 210, 255, 0.2) 0%, rgba(0, 136, 204, 0.3) 100%);
+      border: 1px solid rgba(0, 210, 255, 0.4);
+      color: var(--cyan);
+      box-shadow: 0 0 16px rgba(0, 210, 255, 0.25);
+    }
+    .msg-row.user .msg-avatar {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #ffffff;
+    }
+    .msg-avatar svg {
+      width: 18px;
+      height: 18px;
+    }
+    .msg-content {
+      display: flex;
+      flex-direction: column;
+      max-width: 82%;
+    }
+    .msg-row.user .msg-content {
+      align-items: flex-end;
+    }
+    .msg-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.73rem;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+      padding: 0 4px;
+    }
+    .msg-sender-name {
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+    .msg-row.bot .msg-sender-name {
+      color: var(--cyan);
+    }
+    .msg-row.user .msg-sender-name {
+      color: #ffffff;
+    }
+    .msg-time {
+      font-size: 0.68rem;
+      color: var(--text-dim);
+    }
+    .msg-bubble {
+      padding: 14px 18px;
+      line-height: 1.65;
+      font-size: 0.93rem;
+      word-break: break-word;
+      position: relative;
+    }
+    .msg-bubble.bot {
+      background: linear-gradient(135deg, rgba(16, 25, 44, 0.90) 0%, rgba(10, 16, 28, 0.96) 100%);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 4px 18px 18px 18px;
+      color: #f1f5f9;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+    .msg-bubble.user {
+      background: linear-gradient(135deg, rgba(0, 180, 240, 0.32) 0%, rgba(0, 110, 185, 0.42) 100%);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(0, 210, 255, 0.45);
+      border-radius: 18px 4px 18px 18px;
+      color: #ffffff;
+      box-shadow: 0 6px 24px rgba(0, 180, 240, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    }
+
+    /* Fallback for direct .message classes */
+    .message {
+      width: fit-content;
+      max-width: 82%;
+      padding: 14px 18px;
+      border-radius: 18px;
+      line-height: 1.65;
+      font-size: 0.93rem;
+      animation: msgIn .22s ease-out both;
+      word-break: break-word;
+    }
+
+    @keyframes msgIn {
+      from {
+        opacity: 0;
+        transform: translateY(8px)
+      }
+      to {
+        opacity: 1;
+        transform: none
+      }
+    }
+
+    .message.bot {
+      background: linear-gradient(135deg, rgba(16, 25, 44, 0.90) 0%, rgba(10, 16, 28, 0.96) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 4px 18px 18px 18px;
+      color: #f1f5f9;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      align-self: flex-start;
+    }
+
+    .message.user {
+      background: linear-gradient(135deg, rgba(0, 180, 240, 0.32) 0%, rgba(0, 110, 185, 0.42) 100%);
+      border: 1px solid rgba(0, 210, 255, 0.45);
+      border-radius: 18px 4px 18px 18px;
+      color: #ffffff;
+      align-self: flex-end;
+      box-shadow: 0 6px 24px rgba(0, 180, 240, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    }
+
+    .message.bot * {
+      color: inherit
+    }
+
+    /* INLINE RESPONSES */
+    .condition-result {
+      padding: 10px 16px;
+      margin: 10px 0;
+      background: linear-gradient(135deg, rgba(0, 210, 255, 0.1) 0%, rgba(14, 165, 233, 0.04) 100%);
+      border: 1px solid rgba(0, 210, 255, 0.3);
+      border-radius: 10px;
+      font-size: 0.88rem;
+      font-family: 'SF Mono', Consolas, monospace;
+      color: #ffffff;
+      box-shadow: 0 0 16px rgba(0, 210, 255, 0.08);
+    }
+
+    .next-question {
+      margin: 12px 0 6px;
+      padding: 12px 16px;
+      background: linear-gradient(135deg, rgba(0, 210, 255, 0.09) 0%, rgba(0, 136, 204, 0.04) 100%);
+      border: 1px solid rgba(0, 210, 255, 0.28);
+      border-left: 3px solid var(--cyan);
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: #e0f2fe;
+      box-shadow: 0 2px 14px rgba(0, 210, 255, 0.07);
+    }
+
+    .advice {
+      margin: 12px 0 6px;
+      padding: 14px 18px;
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.09) 0%, rgba(5, 150, 105, 0.03) 100%);
+      border: 1px solid rgba(16, 185, 129, 0.25);
+      border-left: 3px solid var(--green);
+      border-radius: 12px;
+      box-shadow: 0 4px 16px rgba(16, 185, 129, 0.06);
+    }
+
+    .advice {
+      margin: 12px 0;
+      padding: 14px 16px;
+      background: rgba(16, 185, 129, 0.08);
+      border-left: 3px solid var(--green);
+      border-radius: 10px;
+      border: 1px solid rgba(16, 185, 129, 0.25);
+    }
+
+    .advice-title {
+      font-weight: 800;
+      margin-bottom: 8px;
+      font-size: 0.95rem;
+      color: #34d399
+    }
+
+    .advice ul {
+      margin: 0 0 8px 1.2rem;
+      padding: 0
+    }
+
+    .advice li {
+      margin: 5px 0;
+      line-height: 1.55;
+      font-size: 0.86rem;
+      color: #e2e8f0
+    }
+
+    .advice p {
+      margin: 0 0 8px;
+      color: #e2e8f0
+    }
+
+    .vax-note {
+      opacity: .85;
+      font-size: .9em;
+      margin-top: 6px;
+      color: var(--text-muted)
+    }
+
+    /* CHIP CARDS */
+    .chip-card {
+      background: rgba(12, 19, 34, 0.85);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 16px;
+      margin: 10px 0;
+      backdrop-filter: blur(12px);
+    }
+
+    .chip,
+    .wiz-chip {
+      display: inline-block;
+      padding: 7px 14px;
+      border-radius: 20px;
+      border: 1.5px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-muted);
+      font-size: 0.82rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all .18s;
+      margin: 4px;
+    }
+
+    .chip:hover,
+    .wiz-chip:hover {
+      border-color: var(--cyan);
+      color: var(--cyan);
+      background: rgba(0, 210, 255, 0.08)
+    }
+
+    .chip.active,
+    .wiz-chip.on,
+    .wiz-chip-on {
+      background: var(--cyan);
+      color: #000000;
+      border-color: var(--cyan);
+      font-weight: 700
+    }
+
+    /* ════════ UPLOAD AREA ════════ */
+    .upload-section {
+      flex-shrink: 0;
+      padding: 12px 20px;
+      background: rgba(8, 14, 26, 0.88);
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+    }
+
+    .upload-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 18px;
+      border-radius: 9999px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      background: rgba(255, 255, 255, 0.06);
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #ffffff;
+      cursor: pointer;
+      transition: all .2s;
+    }
+
+    .upload-btn:hover {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: rgba(255, 255, 255, 0.3)
+    }
+
+    .analyze-btn {
+      padding: 9px 20px;
+      border-radius: 9999px;
+      border: none;
+      background: var(--cyan-btn);
+      color: #ffffff;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all .2s;
+      box-shadow: 0 0 16px rgba(0, 180, 216, 0.35);
+    }
+
+    .analyze-btn:hover {
+      background: #0096c7;
+      transform: translateY(-1px);
+      box-shadow: 0 0 20px rgba(0, 180, 216, 0.55)
+    }
+
+    .file-status {
+      font-size: 0.8rem;
+      color: var(--text-dim);
+      flex: 1
+    }
+
+    .file-status.has-file {
+      color: var(--cyan);
+      font-weight: 600
+    }
+
+    /* ════════ INPUT BAR ════════ */
+    .input-area {
+      flex-shrink: 0;
+      padding: 14px 20px 18px;
+      background: rgba(8, 14, 26, 0.94);
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+    }
+
+    .input-container {
+      display: flex;
+      gap: 10px;
+      align-items: center
+    }
+
+    .message-input {
+      flex: 1;
+      padding: 12px 22px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 9999px;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.9rem;
+      background: rgba(255, 255, 255, 0.04);
+      color: #ffffff;
+      outline: none;
+      transition: all .2s;
+    }
+
+    .message-input:focus {
+      border-color: var(--cyan);
+      background: rgba(255, 255, 255, 0.07);
+      box-shadow: 0 0 18px rgba(0, 210, 255, 0.25);
+    }
+
+    .message-input::placeholder {
+      color: var(--text-dim)
+    }
+
+    .send-btn {
+      padding: 11px 26px;
+      border-radius: 9999px;
+      border: 1px solid rgba(0, 210, 255, 0.4);
+      background: #0b1528;
+      color: #ffffff;
+      font-family: 'Inter', sans-serif;
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: all .2s;
+      box-shadow: 0 0 14px rgba(0, 210, 255, 0.2);
+    }
+
+    .send-btn:hover {
+      background: rgba(0, 91, 111, 0.18);
+      border-color: var(--cyan);
+      box-shadow: 0 0 22px rgba(0, 210, 255, 0.4);
+    }
+
+    /* DERMA PANEL */
+    .derma-symptoms-panel {
+      flex-shrink: 0;
+      padding: 18px 22px;
+      border-top: 1px solid var(--border-subtle);
+      background: rgba(8, 14, 26, 0.95);
+      display: none;
+      backdrop-filter: blur(20px);
+    }
+
+    .derma-panel-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px
+    }
+
+    .derma-panel-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--cyan)
+    }
+
+    .symptom-chips-label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 8px
+    }
+
+    .symptom-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 14px
+    }
+
+    .symptom-chip {
+      padding: 6px 14px;
+      border-radius: 20px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-muted);
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: all .15s;
+      user-select: none;
+    }
+
+    .symptom-chip:hover {
+      border-color: var(--cyan);
+      color: var(--cyan)
+    }
+
+    .symptom-chip.selected {
+      background: var(--cyan);
+      color: #000000;
+      border-color: var(--cyan);
+      font-weight: 700
+    }
+
+    .derma-inputs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 16px
+    }
+
+    .derma-input-label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 6px
+    }
+
+    .derma-select {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 10px;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.85rem;
+      color: #ffffff;
+      background: #0b1322;
+      outline: none;
+    }
+
+    .derma-select:focus {
+      border-color: var(--cyan)
+    }
+
+    .get-plan-btn {
+      width: 100%;
+      padding: 12px;
+      border-radius: 12px;
+      border: none;
+      background: var(--green);
+      color: #ffffff;
+      font-family: 'Inter', sans-serif;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: all .2s;
+    }
+
+    .get-plan-btn:hover {
+      background: #059669
+    }
+
+    .get-plan-btn:disabled {
+      opacity: .4;
+      cursor: not-allowed
+    }
+
+    /* WIZARD & MODALS */
+    .card {
+      background: rgba(12, 19, 34, 0.85);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: var(--sh-sm)
+    }
+
+    #derma-wizard {
+      flex-shrink: 0;
+      margin: 10px 18px;
+      display: none
+    }
+
+    .hidden {
+      display: none !important
+    }
+
+    /* VACCINATION MODAL */
+    .vax-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.877);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999
+    }
+
+    .vax-card {
+      width: min(880px, 92vw);
+      max-height: 92vh;
+      overflow: auto;
+      background: #091122;
+      color: #ffffff;
+      border: 1px solid rgba(0, 210, 255, 0.25);
+      border-radius: 18px;
+      padding: 24px;
+      box-shadow: 0 12px 50px rgba(0, 0, 0, 0.7);
+    }
+
+    .vax-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px
+    }
+
+    .vax-title {
+      font-weight: 800;
+      font-size: 1.1rem;
+      color: var(--cyan)
+    }
+
+    .vax-badge {
+      font-weight: 500;
+      opacity: .7;
+      margin-left: .5rem;
+      color: var(--text-muted)
+    }
+
+    .icon-btn {
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      border-radius: 8px;
+      padding: .35rem .65rem;
+      cursor: pointer
+    }
+
+    .vax-form {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin: 10px 0 14px
+    }
+
+    .vax-row {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.84rem;
+      color: var(--text-muted)
+    }
+
+    .vax-row input {
+      padding: .65rem .8rem;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.06);
+      color: #fff;
+      outline: none
+    }
+
+    .vax-actions {
+      grid-column: 1/-1;
+      display: flex;
+      gap: 10px
+    }
+
+    .btn {
+      padding: 8px 18px;
+      border-radius: 9px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all .15s
+    }
+
+    .btn:hover {
+      background: rgba(255, 255, 255, 0.2)
+    }
+
+    .btn.ghost {
+      background: transparent
+    }
+
+    .vax-section {
+      margin: .8rem 0;
+      padding: .8rem;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 10px;
+      font-size: 0.85rem
+    }
+
+    .vax-section .title {
+      font-weight: 700;
+      margin-bottom: .4rem;
+      color: var(--cyan)
+    }
+
+    .vax-chip {
+      display: inline-block;
+      padding: .2rem .6rem;
+      border: 1px dashed rgba(255, 255, 255, 0.3);
+      border-radius: 999px;
+      margin: .15rem .25rem;
+      font-size: 0.78rem
+    }
+
+    @media(max-width:640px) {
+      .nav-links {
+        display: none
+      }
+
+      .derma-inputs {
+        grid-template-columns: 1fr
+      }
+
+      .vax-form {
+        grid-template-columns: 1fr
+      }
+    }
+  
+    /* ════════ REACT BITS PARTICLES ════════ */
+    .particles-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      z-index: 0;
+      pointer-events: none;
+    }
+    .particles-canvas {
+      position: absolute;
+      inset: 0;
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+  </style>
+</head>
+
+<body>
+
+  <!-- ════════ REACT BITS PARTICLES BACKGROUND (AI CHAT ONLY) ════════ -->
+  <div id="particles-bg" class="particles-container">
+    <canvas id="particles-canvas" class="particles-canvas" aria-hidden="true"></canvas>
+  </div>
+
+
+  <!-- ════════ PLASMA WEBGL BACKGROUND ════════ -->
+  
+
+  <!-- ════════ TARGET CURSOR (React Bits) ════════ -->
+  <div class="target-cursor" id="targetCursor" aria-hidden="true">
+    <span class="target-cursor__corner"></span>
+    <span class="target-cursor__corner"></span>
+    <span class="target-cursor__corner"></span>
+    <span class="target-cursor__corner"></span>
+    <span class="target-cursor__dot"></span>
+    <span class="target-cursor__label"></span>
+  </div>
+
+  <!-- NAVBAR -->
+  <nav class="nav">
+    <button class="nav-toggle" id="navToggle" onclick="toggleSidebar()" aria-label="Toggle Menu">
+      <span></span><span></span><span></span>
+    </button>
+    <a href="welcome.html" class="nav-brand-btn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="12" y1="5" x2="12" y2="19" />
+        <line x1="5" y1="12" x2="19" y2="12" />
+      </svg>
+      MediCare
+    </a>
+    <a href="welcome.html" class="nav-link"
+      style="margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--text-muted);text-decoration:none;">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M19 12H5M12 19l-7-7 7-7" />
+      </svg>
+      Home
+    </a>
+  </nav>
+
+  <!-- SIDEBAR DRAWER -->
+  <div class="sb-overlay" id="sbOverlay" onclick="toggleSidebar()"></div>
+  <aside class="sidebar" id="sidebar">
+    <div class="sb-head">
+      <a href="welcome.html" class="nav-brand-btn" style="margin-right:0">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="12" y1="5" x2="12" y2="19" />
+          <line x1="5" y1="12" x2="19" y2="12" />
+        </svg>
+        MediCare
+      </a>
+    </div>
+    <div class="sb-label">Platform Features</div>
+    <a class="sb-item" href="ai-doctor.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        stroke-width="2">
+        <path d="M12 2L2 7l10 5 10-5-10-5z" />
+        <path d="M2 17l10 5 10-5" />
+        <path d="M2 12l10 5 10-5" />
+      </svg>AI Doctor</a>
+    <a class="sb-item active" href="ai-chat.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        stroke-width="2">
+        <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z" />
+      </svg>AI Chat</a>
+    <a class="sb-item" href="cough-prediction.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        stroke-width="2">
+        <path d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z" />
+        <path d="M19 10v2a7 7 0 01-14 0v-2" />
+        <line x1="12" y1="19" x2="12" y2="23" />
+      </svg>Cough Analysis</a>
+    <a class="sb-item" href="doctor-options.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        stroke-width="2">
+        <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2" />
+        <circle cx="9" cy="7" r="4" />
+      </svg>Book Doctor</a>
+    <a class="sb-item" href="hospital.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0118 0z" />
+        <path d="M12 7v6M9 10h6" />
+      </svg>Hospitals</a>
+    <a class="sb-item" href="health-dashboard.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        stroke-width="2">
+        <rect x="3" y="3" width="7" height="9" />
+        <rect x="14" y="3" width="7" height="5" />
+        <rect x="14" y="12" width="7" height="9" />
+        <rect x="3" y="16" width="7" height="5" />
+      </svg>Dashboard</a>
+    <a class="sb-item" href="vaccination.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        stroke-width="2">
+        <circle cx="12" cy="12" r="10" />
+        <line x1="12" y1="8" x2="12" y2="12" />
+        <line x1="12" y1="16" x2="12.01" y2="16" />
+      </svg>Vaccination</a>
+  </aside>
+
+  <div class="main-shell">
+    <div class="chat-col">
+      <!-- CHAT HEADER -->
+      <div class="chat-header">
+        <div>
+          <div class="chat-header-title">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
+            </svg>
+            Clinical AI Consultation
+          </div>
+          <div class="chat-header-sub">Skin photo triage, symptom analysis & clinical guidance</div>
+        </div>
+        <div class="chat-badge">
+          <span class="status-dot"></span>
+          <span>AI Online</span>
+        </div>
+      </div>
+
+      <!-- MESSAGES -->
+      <div class="messages" id="messages">
+        <div class="msg-row bot">
+          <div class="msg-avatar">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+            </svg>
+          </div>
+          <div class="msg-content">
+            <div class="msg-meta">
+              <span class="msg-sender-name">Clinical AI</span>
+              <span class="msg-time">Just now</span>
+            </div>
+            <div class="msg-bubble bot">
+              Hi! I can look at a skin photo, discuss symptoms, and suggest next steps. How can I help today?
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- UPLOAD STRIP -->
+      <div class="upload-section">
+        <label for="imageUpload" class="upload-btn">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+            <path
+              d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.9 13.98l2.1 2.53 3.1-3.99c.2-.26.6-.26.8.01l3.51 4.68c.25.33.01.8-.4.8H6.02c-.42 0-.65-.48-.39-.81L8.12 14c.19-.26.57-.27.78-.02z" />
+          </svg>
+          Upload Image
+        </label>
+        <button class="analyze-btn" id="analyzeBtn">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"
+            style="display:inline;vertical-align:middle;margin-right:4px">
+            <path
+              d="M19.8 18.4L14 10.67V6.5l1.35-1.69c.26-.33.03-.81-.39-.81H9.04c-.42 0-.65.48-.39.81L10 6.5v4.17L4.2 18.4c-.49.66-.02 1.6.8 1.6h14c.82 0 1.29-.94.8-1.6z" />
+          </svg>
+          Analyze Image
+        </button>
+        <span class="file-status" id="fileStatus">No image selected</span>
+        <input type="file" id="imageUpload" accept="image/*" class="hidden" />
+      </div>
+
+      <!-- DERMA PANEL -->
+      <div id="derma-panel" class="derma-symptoms-panel">
+        <div class="derma-panel-header">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" style="color:var(--cyan)">
+            <path
+              d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 17h-2v-2h2v2zm2.07-7.75l-.9.92C13.45 12.9 13 13.5 13 15h-2v-.5c0-1.1.45-2.1 1.17-2.83l1.24-1.26c.37-.36.59-.86.59-1.41 0-1.1-.9-2-2-2s-2 .9-2 2H8c0-2.21 1.79-4 4-4s4 1.79 4 4c0 .88-.36 1.68-.93 2.25z" />
+          </svg>
+          <span class="derma-panel-title">Dermatology Treatment Plan</span>
+        </div>
+        <div>
+          <label class="symptom-chips-label">Select additional symptoms (optional):</label>
+          <div id="symptom-chips" class="symptom-chips">
+            <div class="symptom-chip" data-symptom="itching">Itching</div>
+            <div class="symptom-chip" data-symptom="burning">Burning sensation</div>
+            <div class="symptom-chip" data-symptom="pain">Pain</div>
+            <div class="symptom-chip" data-symptom="swelling">Swelling</div>
+            <div class="symptom-chip" data-symptom="redness">Increased redness</div>
+            <div class="symptom-chip" data-symptom="warmth">Warm to touch</div>
+            <div class="symptom-chip" data-symptom="discharge">Discharge/pus</div>
+            <div class="symptom-chip" data-symptom="scaling">Scaling/flaking</div>
+            <div class="symptom-chip" data-symptom="crusting">Crusting</div>
+            <div class="symptom-chip" data-symptom="spreading">Spreading/growing</div>
+            <div class="symptom-chip" data-symptom="numbness">Numbness</div>
+            <div class="symptom-chip" data-symptom="bleeding">Bleeding</div>
+          </div>
+        </div>
+        <div class="derma-inputs">
+          <div>
+            <label class="derma-input-label">How long have you had this?</label>
+            <select class="derma-select" id="symptomDuration">
+              <option value="">Select duration</option>
+              <option value="less-than-1-day">Less than 1 day</option>
+              <option value="1-3-days">1-3 days</option>
+              <option value="4-7-days">4-7 days</option>
+              <option value="1-2-weeks">1-2 weeks</option>
+              <option value="2-4-weeks">2-4 weeks</option>
+              <option value="1-3-months">1-3 months</option>
+              <option value="3-6-months">3-6 months</option>
+              <option value="more-than-6-months">More than 6 months</option>
+            </select>
+          </div>
+          <div>
+            <label class="derma-input-label">Severity level</label>
+            <select class="derma-select" id="symptomSeverity">
+              <option value="">Select severity</option>
+              <option value="mild">Mild (barely noticeable)</option>
+              <option value="moderate">Moderate (noticeable, some discomfort)</option>
+              <option value="severe">Severe (significantly bothersome)</option>
+              <option value="very-severe">Very severe (affecting daily activities)</option>
+            </select>
+          </div>
+        </div>
+        <button class="get-plan-btn" id="getPlanBtn" disabled>Get Treatment Plan</button>
+      </div>
+
+      <!-- DERMA WIZARD -->
+      <div id="derma-wizard" class="card" style="display:none;margin:0 18px 10px"></div>
+
+      <!-- INPUT BAR -->
+      <div class="input-area">
+        <div class="input-container">
+          <input type="text" class="message-input" id="messageInput"
+            placeholder="Describe your symptoms (e.g. sore throat, fever)..." />
+          <button class="send-btn" id="sendBtn">Send</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    const messagesContainer = document.getElementById('messages');
+    const messageInput = document.getElementById('messageInput');
+    const sendBtn = document.getElementById('sendBtn');
+    const imageUpload = document.getElementById('imageUpload');
+    const analyzeBtn = document.getElementById('analyzeBtn');
+    const fileStatus = document.getElementById('fileStatus');
+
+    // Dermatology panel elements
+    const dermaPanel = document.getElementById('derma-panel');
+    const symptomChips = document.querySelectorAll('.symptom-chip');
+    const getPlanBtn = document.getElementById('getPlanBtn');
+    const symptomDuration = document.getElementById('symptomDuration');
+    const symptomSeverity = document.getElementById('symptomSeverity');
+
+    let currentImage = null;
+    let sessionId = null; // <-- keep session so triage flows properly
+    let lastDerma = { top: null, list: [] }; // Track last dermatology analysis
+    let selectedSymptoms = []; // Track selected symptoms
+    let hasImageAnalysis = false; // Track if we have analyzed an image
+
+    // Particle Animation System (legacy — no-op if container not present)
+    function createParticles() {
+      const particlesContainer = document.getElementById('particles');
+      if (!particlesContainer) return;
+      const particleCount = 50;
+
+      for (let i = 0; i < particleCount; i++) {
+        const particle = document.createElement('div');
+        particle.className = 'particle';
+
+        // Random size between 2px and 6px
+        const size = Math.random() * 4 + 2;
+        particle.style.width = size + 'px';
+        particle.style.height = size + 'px';
+
+        // Random position
+        particle.style.left = Math.random() * 100 + '%';
+        particle.style.top = Math.random() * 100 + '%';
+
+        // Random animation delay
+        particle.style.animationDelay = Math.random() * 6 + 's';
+        particle.style.animationDuration = (Math.random() * 6 + 6) + 's';
+
+        particlesContainer.appendChild(particle);
+      }
+    }
+
+    // Initialize particles when page loads
+    document.addEventListener('DOMContentLoaded', createParticles);
+
+    // Symptom chips functionality
+    symptomChips.forEach(chip => {
+      chip.addEventListener('click', () => {
+        const symptom = chip.dataset.symptom;
+
+        if (chip.classList.contains('selected')) {
+          // Deselect
+          chip.classList.remove('selected');
+          selectedSymptoms = selectedSymptoms.filter(s => s !== symptom);
+        } else {
+          // Select
+          chip.classList.add('selected');
+          selectedSymptoms.push(symptom);
+        }
+
+        updateGetPlanButton();
+      });
+    });
+
+    // Duration and severity change handlers
+    symptomDuration.addEventListener('change', updateGetPlanButton);
+    symptomSeverity.addEventListener('change', updateGetPlanButton);
+
+    // Update get plan button state
+    function updateGetPlanButton() {
+      const hasRequiredInfo = hasImageAnalysis; // Main requirement is image analysis
+      getPlanBtn.disabled = !hasRequiredInfo;
+    }
+
+    // Get dermatology plan
+    getPlanBtn.addEventListener('click', async () => {
+      if (!hasImageAnalysis || !sessionId) {
+        addMessage('Please analyze a skin photo first before requesting a treatment plan.', false);
+        return;
+      }
+
+      getPlanBtn.disabled = true;
+      getPlanBtn.textContent = 'Generating Plan...';
+
+      try {
+        const response = await fetch('/api/derma/plan', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            sessionId: sessionId,
+            symptoms: selectedSymptoms,
+            duration: symptomDuration.value,
+            severity: symptomSeverity.value
+          })
+        });
+
+        const result = await response.json();
+
+        if (result.ok) {
+          addMessage('**🩺 Dermatology Treatment Plan:**\n\n' + result.plan, false);
+          // Hide the derma panel after successful plan generation
+          dermaPanel.style.display = 'none';
+        } else {
+          addMessage('Error generating treatment plan: ' + (result.error || 'Unknown error'), false);
+        }
+      } catch (error) {
+        console.error('Derma plan error:', error);
+        addMessage('Failed to get treatment plan. Please try again.', false);
+      } finally {
+        getPlanBtn.disabled = !hasImageAnalysis;
+        getPlanBtn.textContent = 'Get Treatment Plan';
+      }
+    });
+
+    function nl2br(s) { return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\\n/g, '<br>'); }
+
+    // A) Helper functions for JSON rendering
+    function escapeHtml(x = "") {
+      return String(x)
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;").replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function parseJsonBlock(s = "") {
+      if (!s) return null;
+      const t = s.trim().replace(/^```json/i, "").replace(/```$/, "").trim();
+      try { return JSON.parse(t); } catch { return null; }
+    }
+
+    function sectionsToHtml(sections = [], safety = "") {
+      const out = [];
+      for (const sec of sections) {
+        if (!sec?.items?.length) continue;
+        out.push(`
+          <div class="advice">
+            <div class="advice-title">${escapeHtml(sec.title || "")}</div>
+            <ul>${sec.items.map(i => `<li>${escapeHtml(i)}</li>`).join("")}</ul>
+          </div>
+        `);
+      }
+      if (safety) out.push(`<div class="vax-note">${escapeHtml(safety)}</div>`);
+      return out.join("");
+    }
+
+    // Convert plain text like "Heading * item * item **Safety Note:** text"
+    // into nice HTML. Works when the model doesn't send JSON.
+    function plainBulletsToHtml(s = "") {
+      if (!s) return "";
+
+      // Pull out Safety Note if present: **Safety Note:** blah...
+      let safety = "";
+      const sn = s.split(/\*\*\s*Safety\s*Note\s*:\s*\**/i);
+      if (sn.length > 1) {
+        safety = sn.pop().trim();
+        s = sn.join(" ").trim(); // everything before the safety note
+      }
+
+      // Remove stray double-asterisks
+      s = s.replace(/\*\*/g, "").trim();
+
+      // Split on " * " style bullets
+      const parts = s.split(/\s*\*\s+/).map(t => t.trim()).filter(Boolean);
+
+      // If we have at least one bullet, treat the first segment as a heading
+      if (parts.length > 1) {
+        const title = parts[0].replace(/\.$/, "").trim();         // Heading
+        const items = parts.slice(1).map(x => x.replace(/\.$/, "")); // Bullets
+
+        const lis = items.map(it => `<li>${escapeHtml(it)}</li>`).join("");
+        return `
+          <div class="advice">
+            ${title ? `<div class="advice-title">${escapeHtml(title)}</div>` : ""}
+            <ul>${lis}</ul>
+          </div>
+          ${safety ? `<div class="vax-note">${escapeHtml(safety)}</div>` : ""}
+        `;
+      }
+
+      // Fallback: no bullets found → just a paragraph + optional safety note
+      return `
+        <div class="advice">
+          <div>${escapeHtml(s)}</div>
+        </div>
+        ${safety ? `<div class="vax-note">${escapeHtml(safety)}</div>` : ""}
+      `;
+    }
+
+    // Convert Groq/Gemini markdown (##, **, - bullets) to styled HTML
+    function markdownToHtml(s) {
+      if (!s) return "";
+
+      // Inline format: bold + escaping (preserve <strong> tags)
+      function inlineFmt(t) {
+        return escapeHtml(t).replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+      }
+
+      // Parse lines into typed blocks
+      const lines = s.split('\n');
+      const blocks = [];
+      for (const raw of lines) {
+        const line = raw.trim();
+        if (!line) continue;
+        if (/^#{1,3}\s+/.test(line)) {
+          blocks.push({ type: 'heading', text: line.replace(/^#{1,3}\s+/, '') });
+        } else if (/^[*\-•]\s+/.test(line)) {
+          blocks.push({ type: 'bullet', text: line.replace(/^[*\-•]\s+/, '') });
+        } else {
+          blocks.push({ type: 'text', text: line });
+        }
+      }
+
+      let html = '';
+      let i = 0;
+      while (i < blocks.length) {
+        const b = blocks[i];
+        if (b.type === 'heading') {
+          // Collect following bullets into this section
+          const items = [];
+          let j = i + 1;
+          while (j < blocks.length && blocks[j].type === 'bullet') {
+            items.push(blocks[j].text);
+            j++;
+          }
+          if (items.length) {
+            const lis = items.map(t => `<li>${inlineFmt(t)}</li>`).join('');
+            html += `<div class="advice"><div class="advice-title">${inlineFmt(b.text)}</div><ul>${lis}</ul></div>`;
+            i = j;
+          } else {
+            html += `<div class="advice"><div class="advice-title">${inlineFmt(b.text)}</div></div>`;
+            i++;
+          }
+        } else if (b.type === 'bullet') {
+          // Collect consecutive bullets
+          const items = [];
+          let j = i;
+          while (j < blocks.length && blocks[j].type === 'bullet') {
+            items.push(blocks[j].text);
+            j++;
+          }
+          const lis = items.map(t => `<li>${inlineFmt(t)}</li>`).join('');
+          html += `<div class="advice"><ul>${lis}</ul></div>`;
+          i = j;
+        } else {
+          html += `<p style="margin:6px 0">${inlineFmt(b.text)}</p>`;
+          i++;
+        }
+      }
+      return html || `<div class="advice"><p>${escapeHtml(s)}</p></div>`;
+    }
+
+    function renderQaAnswer(raw) {
+      // JSON path (preferred)
+      const j = typeof raw === "string" ? parseJsonBlock(raw)
+        : (raw && raw.sections ? raw : null);
+      if (j?.sections) return sectionsToHtml(j.sections, j.safety || "");
+
+      // Check if it's already HTML content
+      const rawString = String(raw || "");
+      const looksLikeHtml = /<\/?[a-z][\s\S]*>/i.test(rawString);
+      if (looksLikeHtml) return rawString.trim();
+
+      // Markdown path (handles ##, **, - bullets from Groq/Gemini)
+      return markdownToHtml(rawString);
+    }
+
+    // Add message to chat - improved version that handles HTML for assistant replies
+    const chatPane = document.getElementById('messages'); // your scrollable pane
+    const chatEl = document.getElementById('messages');
+
+        function addMessage(content, role = "assistant", { html = false } = {}) {
+      const side = /^(assistant|bot|ai)$/i.test(role) ? "assistant" : "user";
+      const isUser = side === "user";
+      const now = new Date();
+      const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+      const row = document.createElement('div');
+      row.className = `msg-row ${isUser ? 'user' : 'bot'}`;
+
+      const avatar = document.createElement('div');
+      avatar.className = 'msg-avatar';
+      if (isUser) {
+        avatar.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`;
+      } else {
+        avatar.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>`;
+      }
+
+      const contentWrap = document.createElement('div');
+      contentWrap.className = 'msg-content';
+
+      const meta = document.createElement('div');
+      meta.className = 'msg-meta';
+      meta.innerHTML = `<span class="msg-sender-name">${isUser ? 'You' : 'Clinical AI'}</span><span class="msg-time">${timeStr}</span>`;
+
+      const bubble = document.createElement('div');
+      bubble.className = `msg-bubble ${isUser ? 'user' : 'bot'}`;
+
+      if (html && side === "assistant") {
+        bubble.innerHTML = content;
+      } else {
+        bubble.textContent = String(content);
+      }
+
+      contentWrap.appendChild(meta);
+      contentWrap.appendChild(bubble);
+
+      if (isUser) {
+        row.appendChild(contentWrap);
+        row.appendChild(avatar);
+      } else {
+        row.appendChild(avatar);
+        row.appendChild(contentWrap);
+      }
+
+      chatEl.appendChild(row);
+
+      setTimeout(() => {
+        chatEl.scrollTop = chatEl.scrollHeight;
+      }, 100);
+      return row;
+    }
+
+    // -------- robust JSON extractor for model output ----------
+    function extractLeadingJSONFromRaw(raw = "") {
+      if (!raw) return null;
+
+      // Try fenced ```json ... ```
+      const fence = raw.match(/```json\\s*([\\s\\S]*?)```/i);
+      if (fence) {
+        try { return JSON.parse(fence[1]); } catch { }
+      }
+
+      // Try first balanced braces (fallback)
+      let depth = 0, start = -1, end = -1;
+      for (let i = 0; i < raw.length; i++) {
+        const c = raw[i];
+        if (c === '{') { if (depth === 0) start = i; depth++; }
+        else if (c === '}') { depth--; if (depth === 0) { end = i + 1; break; } }
+      }
+      if (start !== -1 && end !== -1) {
+        try { return JSON.parse(raw.slice(start, end)); } catch { }
+      }
+      return null;
+    }
+
+    // -------- chart helpers (supports 0..1 or 0..100) ----------
+    let predChartInstance = null;
+
+    function normalizePredictionsForChart(list) {
+      return (list || []).map(p => {
+        const label = p.label || p.name || "Unknown";
+        const pct = typeof p.confidence_pct === "number"
+          ? Math.max(0, Math.min(100, Math.round(p.confidence_pct)))
+          : Math.max(0, Math.min(100, Math.round((p.probability || 0) * 100)));
+        return { label, pct };
+      });
+    }
+
+    function renderPredChart(list) {
+      const rows = normalizePredictionsForChart(list);
+      const labels = rows.map(r => r.label);
+      const values = rows.map(r => r.pct);
+
+      const ctx = document.getElementById('predChart');
+      if (!ctx) return;
+
+      if (predChartInstance) predChartInstance.destroy();
+
+      predChartInstance = new Chart(ctx.getContext('2d'), {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [{
+            label: 'Confidence (%)',
+            data: values,
+            backgroundColor: 'rgba(59, 130, 246, 0.8)', // flat blue
+            borderColor: 'rgba(59, 130, 246, 1)',
+            borderWidth: 1
+          }]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: {
+              min: 0,
+              max: 100,
+              ticks: { callback: v => v + '%', color: '#94A3B8' },
+              grid: { color: 'rgba(255,255,255,0.1)' }
+            },
+            y: {
+              ticks: { autoSkip: false, color: '#94A3B8' },
+              grid: { color: 'rgba(255,255,255,0.1)' }
+            }
+          },
+          plugins: {
+            legend: { display: false },
+            title: {
+              display: true,
+              text: 'Skin condition likelihood',
+              color: '#FFFFFF'
+            },
+            tooltip: {
+              callbacks: { label: ctx => `${ctx.raw}%` }
+            }
+          }
+        }
+      });
+    }
+
+    // Render skin condition predictions (simplified text-based)
+    function renderPred(conditions) {
+      if (!conditions || !conditions.length) return "";
+      const rows = conditions.map(c => {
+        const pct = Math.round((c.probability || 0) * 100);
+        const name = c.label || c.name || "Unknown";
+        return `<div class="condition-result"><b>${name}</b> — ${pct}%</div>`;
+      }).join("");
+      return `<div class="prediction-results">${rows}</div>`;
+    }
+
+    // Inline symptom chips UI renderer - now launches wizard
+    function renderInlineSymptomUI() {
+      return `<div class="chip-card">
+        <div style="font-weight:600;margin-bottom:12px;">🩺 Ready for personalized treatment recommendations?</div>
+        <div style="color:#94A3B8;margin-bottom:16px;">I'll guide you through a few quick questions to provide the best care plan for your condition.</div>
+        <div style="display:flex;gap:10px;">
+          <button class="analyze-btn chip-wizard-start">Start Treatment Wizard</button>
+          <button class="upload-btn chip-skip">Skip for now</button>
+        </div>
+      </div>`;
+    }
+
+    // Render follow-up Q&A responses
+    function renderFollowupQA(data) {
+      const b = (title, arr) => (arr && arr.length)
+        ? `<div class="advice"><div class="advice-title">${title}</div><ul>${arr.map(x => `<li>${x}</li>`).join("")}</ul></div>`
+        : "";
+      let html = "";
+      if (data.qa_answer?.length) html += b("Answer", data.qa_answer);
+      if (data.risk_assessment) html += b("Risk", [data.risk_assessment]);
+      if (data.action_now?.length) html += b("What to do now", data.action_now);
+      if (data.if_uncertain) html += b("One quick question", [data.if_uncertain]);
+      return html || "<div class='advice'>No new details.</div>";
+    }
+
+    // Build compact doctor summary block when done=true
+    function renderDoctorSummary(data) {
+      const block = (title, items, { collapsible = true } = {}) => {
+        const list = (items && items.length) ? items.map(i => `<li>${i}</li>`).join("") : "";
+        if (!list) return "";
+        if (!collapsible) {
+          return `<div class="advice"><div class="advice-title">${title}</div><ul>${list}</ul></div>`;
+        }
+        return `
+          <div class="advice">
+            <details>
+              <summary class="advice-title">${title} <span style="opacity:.7;font-weight:400">(tap to expand)</span></summary>
+              <ul>${list}</ul>
+            </details>
+          </div>`;
+      };
+
+      function foodTable(rows) {
+        if (!Array.isArray(rows) || !rows.length) return "";
+        const tr = rows.map(r => `
+          <tr style="border-bottom:1px solid rgba(233,30,140,0.1)">
+            <td style="padding:8px 10px;vertical-align:top;white-space:nowrap">${r.food || r.name || ""}</td>
+            <td style="padding:8px 10px;vertical-align:top;white-space:nowrap">${r.portion || ""}</td>
+            <td style="padding:8px 10px;vertical-align:top;white-space:nowrap">${r.protein_pct || ""}</td>
+            <td style="padding:8px 10px;vertical-align:top">${r.key_vitamins || (Array.isArray(r.key_vitamins) ? r.key_vitamins.join(", ") : "") || ""}</td>
+            <td style="padding:8px 10px;vertical-align:top">${r.why_now || r.why || ""}</td>
+            <td style="padding:8px 10px;vertical-align:top">${r.alternatives || (Array.isArray(r.alternatives) ? r.alternatives.join(", ") : "") || ""}</td>
+          </tr>`).join("");
+        return `
+          <div class="advice">
+            <details>
+              <summary class="advice-title">Food plan (with macros & vitamins) <span style="opacity:.7;font-weight:400">(tap to expand)</span></summary>
+              <div style="overflow-x:auto; -webkit-overflow-scrolling:touch; margin-top:8px">
+                <table style="width:max-content; min-width:100%; border-collapse:collapse; font-size:13px">
+                  <thead>
+                    <tr>
+                      <th style="text-align:left;padding:8px 10px;border-bottom:2px solid rgba(233,30,140,0.25);white-space:nowrap;min-width:80px">Food</th>
+                      <th style="text-align:left;padding:8px 10px;border-bottom:2px solid rgba(233,30,140,0.25);white-space:nowrap;min-width:90px">Portion</th>
+                      <th style="text-align:left;padding:8px 10px;border-bottom:2px solid rgba(233,30,140,0.25);white-space:nowrap;min-width:70px">Protein %</th>
+                      <th style="text-align:left;padding:8px 10px;border-bottom:2px solid rgba(233,30,140,0.25);min-width:130px">Key vitamins</th>
+                      <th style="text-align:left;padding:8px 10px;border-bottom:2px solid rgba(233,30,140,0.25);min-width:140px">Why now</th>
+                      <th style="text-align:left;padding:8px 10px;border-bottom:2px solid rgba(233,30,140,0.25);min-width:110px">Alternatives</th>
+                    </tr>
+                  </thead>
+                  <tbody>${tr}</tbody>
+                </table>
+              </div>
+            </details>
+          </div>`;
+      }
+
+      const faq = (rows) => {
+        if (!Array.isArray(rows) || !rows.length) return "";
+        const items = rows.map(r => `<li><b>${r.q}:</b> ${r.a}</li>`);
+        return block('FAQs (quick answers)', items, { collapsible: true });
+      };
+
+      let html = '';
+
+      html += block('Summary', [data.summary || ''], { collapsible: false });
+      html += block('Cause type', [data.virus_vs_bacteria || ''], { collapsible: false });
+      html += block('Why this can happen', [data.why_causes || '']);
+
+      // Enhanced formatting for ELI5 support
+      html += block('Likely causes', (data.likely_causes || []).map(x => `${x.name} — ${x.why}`));
+      html += block('What to do now', (data.what_to_do_now || []).map(x => {
+        const base = `${x.step} — ${x.why}`;
+        return x.eli5 ? `${base} <em>(Simple: ${x.eli5})</em>` : base;
+      }));
+      html += block('Home remedies', (data.home_remedies || []).map(x => `${x.remedy} — ${x.how} — ${x.caveat}`));
+
+      if (data.hydration) {
+        const hyd = [];
+        if (data.hydration.ors_recipe) hyd.push(`ORS recipe — ${data.hydration.ors_recipe}`);
+        if (data.hydration.how_much) hyd.push(`How much — ${data.hydration.how_much}`);
+        if (data.hydration.when) hyd.push(`When — ${data.hydration.when}`);
+        html += block('Hydration / ORS', hyd);
+      }
+
+      html += foodTable(data.food_plan || []);
+      html += block('Foods to eat (quick list)', data.foods_to_eat || []);
+      html += block('Foods to avoid', data.foods_to_avoid || []);
+
+      html += block('Creams / Topicals', data.creams_topicals || []);
+      html += block('How to use (topicals)', data.how_to_use_topicals || []);
+      html += block('Tablets to discuss (orals)', data.tablets_oral_to_discuss || []);
+      html += block('How to use (orals)', data.how_to_use_orals || []);
+
+      html += block('Prevention (quick list)', data.prevention || []);
+      html += block('Prevention — details', (data.prevention_detailed || []).map(x => `${x.topic}: ${x.tip}`));
+
+      html += block('Expected course', [data.expected_course || '']);
+      html += block('Timeline', (data.expected_course_timeline || []).map(x => `${x.day}: ${x.note}`));
+
+      html += block('Common mistakes to avoid', data.common_mistakes || []);
+      html += faq(data.faqs || []);
+
+      html += block('Red flags — seek care if any', data.red_flags || []);
+      html += block('Thresholds (exact)', data.red_flags_thresholds || []);
+
+      // Add YouTube video suggestion
+      if (data.youtube?.url) {
+        const channelInfo = data.youtube.channelName ?
+          `<p style="margin-top: 2px; font-size: 11px; color: #888;">📋 From: ${data.youtube.channelName}</p>` : '';
+
+        const youtubeHtml = `
+          <div class="advice">
+            <div class="advice-title">📺 Trusted Medical Content</div>
+            <div style="margin-top: 8px;">
+              <a href="${data.youtube.url}" target="_blank" 
+                 style="color: #FF0000; text-decoration: none; display: inline-flex; align-items: center; gap: 8px; font-weight: 500;">
+                <span style="font-size: 16px;">▶️</span>
+                ${data.youtube.title || 'Watch a helpful video about this condition'}
+              </a>
+              ${channelInfo}
+              ${data.youtube.description ? `<p style="margin-top: 4px; font-size: 12px; color: #666; line-height: 1.3;">${data.youtube.description}</p>` : ''}
+            </div>
+          </div>`;
+        html += youtubeHtml;
+      }
+
+      return `<div>${html}</div>`;
+    }
+
+    // Client-side safety net for JSON responses
+    function renderLLMAnswer(s) {
+      try {
+        const m = s.match(/```json\s*([\s\S]*?)```/i) || s.match(/^\s*\{[\s\S]*\}\s*$/);
+        if (m) {
+          const j = JSON.parse(m[1] || m[0]);
+          if (Array.isArray(j.answer)) {
+            const lis = j.answer.map(x => `<li>${x}</li>`).join("");
+            const safety = j.safety ? `<div class="vax-note">${j.safety}</div>` : "";
+            const clarify = j.clarify ? `<div class="vax-note"><b>One quick question:</b> ${j.clarify}</div>` : "";
+            return `<ul>${lis}</ul>${safety}${clarify}`;
+          }
+        }
+      } catch { }
+      return s;
+    }
+
+    // Send text message (now talks to /api/triage/next using userText + sessionId)
+    async function sendMessage() {
+      const text = messageInput.value.trim();
+      if (!text) return;
+
+      addMessage(text, "user");  // will use textContent internally
+      messageInput.value = '';
+
+      try {
+        // lazily create a session
+        if (!sessionId) {
+          const sres = await fetch('http://localhost:5000/api/session/start', { method: 'POST' });
+          const sj = await sres.json();
+          sessionId = sj.sessionId || sj.id || null;
+        }
+
+        const response = await fetch('http://localhost:5000/api/triage/next', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ sessionId, userText: text, imageDiagnosis: (window.lastDerma?.top) || null })
+        });
+
+        if (!response.ok) throw new Error(`Server error: ${response.status}`);
+        const data = await response.json();
+
+        // If model returns a doctor message, show it
+        if (data.doctor_message) {
+          // Check if the response contains HTML tags (like <div class="advice">)
+          const looksLikeHtml = /<\/?[a-z][\s\S]*>/i.test(data.doctor_message);
+
+          if (looksLikeHtml) {
+            // Clean up the HTML content and render it directly
+            const cleanHtml = data.doctor_message.trim();
+            addMessage(cleanHtml, "assistant", { html: true });
+          } else {
+            // It's plain text - use the formatter to convert bullets to HTML
+            const formattedHtml = plainBulletsToHtml(data.doctor_message);
+            addMessage(formattedHtml, "assistant", { html: true });
+          }
+        }
+
+        // Check for dermatology redirect
+        if (data.redirect_to_derma) {
+          // inline chips UI used; panel kept hidden
+          return;
+        }
+
+        // Handle follow-up Q&A responses
+        if (data.path === "followup") {
+          addMessage(renderFollowupQA(data), "assistant", { html: true });
+          return;
+        }
+
+        // Handle Q&A responses with proper JSON rendering
+        if (data.path === "qa") {
+          const raw = (data.answer_html ?? data.text ?? data.answer ?? "");
+          const html = renderQaAnswer(raw);          // this returns proper <div><ul><li>...</li></ul></div>
+          addMessage(html, "assistant", { html: true }); // ⬅️ insert as HTML
+          return;                                    // don't render "Next:"
+        }
+
+        // Handle new hybrid Q&A responses (legacy)
+        if (data.answer_html) {
+          addMessage(`<div class="advice">${renderLLMAnswer(data.answer_html)}</div>`, "assistant", { html: true });
+          // optionally offer chips - if showQuickReplies exists, use it
+          if (window.showQuickReplies) {
+            showQuickReplies("Anything else?", [
+              "Symptoms?", "Causes?", "How to prevent?", "Vaccine info?", "What tests?"
+            ]);
+          }
+          return;
+        }
+
+        // Ask next focused question if not done
+        if (!data.done && data.next_question) {
+          addMessage(`<div class="next-question">${nl2br(data.next_question)}</div>`, "assistant", { html: true });
+          return;
+        }
+
+        // If done, show compact plan
+        if (data.done) {
+          addMessage(renderDoctorSummary(data), "assistant", { html: true });
+          return;
+        }
+
+        // Fallback
+        addMessage('No response received', "assistant");
+      } catch (error) {
+        addMessage(`❌ Error: ${error.message}`, "assistant");
+      }
+    }
+
+    // Quick analysis function using the new /api/analyze endpoint
+    async function quickAnalyze(symptoms) {
+      try {
+        const response = await fetch('http://localhost:5000/api/analyze', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ symptoms })
+        });
+
+        if (!response.ok) throw new Error(`Server error: ${response.status}`);
+        const data = await response.json();
+
+        // Display the comprehensive analysis result with medications
+        let resultHtml = `
+          <div class="advice">
+            <div class="advice-title">🏥 Diagnosis</div>
+            <p><strong>Condition:</strong> ${data.disease}</p>
+            ${data.explanation ? `<p><strong>Explanation:</strong> ${data.explanation}</p>` : ''}
+          </div>`;
+
+        addMessage(resultHtml, "assistant", { html: true });
+
+        // Display medication recommendations
+        if (data.medicines) {
+          let medicineHtml = '<div class="advice"><div class="advice-title">💊 Recommended Medications</div>';
+
+          // Tablets
+          if (data.medicines.tablets && data.medicines.tablets.length > 0) {
+            medicineHtml += '<div style="margin-top: 12px;"><strong>📋 Tablets/Oral Medicines:</strong><ul style="margin-top: 6px; margin-left: 20px;">';
+            data.medicines.tablets.forEach(tablet => {
+              medicineHtml += `<li style="margin-bottom: 8px;">`;
+              medicineHtml += `<strong style="color: #5b6bfb;"><a href="http://localhost:5000/medication-lookup.html?drug=${encodeURIComponent(tablet.name)}" target="_blank" style="color: #5b6bfb; text-decoration: none;">${tablet.name}</a></strong>`;
+              medicineHtml += ` <a href="http://localhost:5000/medication-lookup.html?drug=${encodeURIComponent(tablet.name)}&action=order" target="_blank" style="margin-left:8px; background:#28a745;color:#fff;padding:4px 8px;border-radius:6px;text-decoration:none;font-size:12px;">Order</a>`;
+              if (tablet.dosage) medicineHtml += ` - ${tablet.dosage}`;
+              if (tablet.frequency) medicineHtml += `, ${tablet.frequency}`;
+              if (tablet.duration) medicineHtml += ` for ${tablet.duration}`;
+
+              // Show FDA info if available
+              if (tablet.fdaInfo && tablet.fdaInfo.hasFullInfo) {
+                if (tablet.fdaInfo.brandNames && tablet.fdaInfo.brandNames.length > 0) {
+                  medicineHtml += `<br><span style="font-size: 12px; color: #666;">Brand names: ${tablet.fdaInfo.brandNames.join(', ')}</span>`;
+                }
+                if (tablet.fdaInfo.warnings) {
+                  medicineHtml += `<br><span style="font-size: 11px; color: #e67e22;">⚠️ ${tablet.fdaInfo.warnings}</span>`;
+                }
+              }
+              medicineHtml += `</li>`;
+            });
+            medicineHtml += '</ul></div>';
+          }
+
+          // Creams/Topicals
+          if (data.medicines.creams && data.medicines.creams.length > 0) {
+            medicineHtml += '<div style="margin-top: 12px;"><strong>🧴 Creams/Ointments:</strong><ul style="margin-top: 6px; margin-left: 20px;">';
+            data.medicines.creams.forEach(cream => {
+              medicineHtml += `<li style="margin-bottom: 6px;">`;
+              medicineHtml += `<strong style="color: #e74c3c;"><a href="http://localhost:5000/medication-lookup.html?drug=${encodeURIComponent(cream.name)}" target="_blank" style="color: #e74c3c; text-decoration: none;">${cream.name}</a></strong>`;
+              medicineHtml += ` <a href="http://localhost:5000/medication-lookup.html?drug=${encodeURIComponent(cream.name)}&action=order" target="_blank" style="margin-left:8px; background:#d35400;color:#fff;padding:4px 8px;border-radius:6px;text-decoration:none;font-size:12px;">Order</a>`;
+              if (cream.application) medicineHtml += ` - ${cream.application}`;
+              medicineHtml += `</li>`;
+            });
+            medicineHtml += '</ul></div>';
+          }
+
+          // Vaccines
+          if (data.medicines.vaccines && data.medicines.vaccines.length > 0) {
+            medicineHtml += '<div style="margin-top: 12px;"><strong>💉 Recommended Vaccines:</strong><ul style="margin-top: 6px; margin-left: 20px;">';
+            data.medicines.vaccines.forEach(vaccine => {
+              medicineHtml += `<li style="margin-bottom: 6px;">`;
+              medicineHtml += `<strong style="color: #27ae60;">${vaccine.name}</strong>`;
+              if (vaccine.reason) medicineHtml += ` - ${vaccine.reason}`;
+              medicineHtml += `</li>`;
+            });
+            medicineHtml += '</ul></div>';
+          }
+
+          medicineHtml += '<p style="margin-top: 15px; font-size: 12px; color: #e67e22; background: #fff3cd; padding: 8px; border-radius: 6px;">⚠️ <strong>Important:</strong> These are suggestions based on common treatments. Always consult with a healthcare professional before taking any medication.</p>';
+
+          if (data.medicationLookupUrl) {
+            medicineHtml += `<p style="margin-top: 10px;"><a href="${data.medicationLookupUrl}" target="_blank" style="color: #5b6bfb; text-decoration: none;">🔍 Search detailed medication information →</a></p>`;
+          }
+
+          medicineHtml += '</div>';
+          addMessage(medicineHtml, "assistant", { html: true });
+        }
+
+        // Display home remedies
+        if (data.homeRemedies && data.homeRemedies.length > 0) {
+          let remediesHtml = '<div class="advice"><div class="advice-title">🏡 Home Remedies</div><ul style="margin-top: 8px; margin-left: 20px;">';
+          data.homeRemedies.forEach(remedy => {
+            remediesHtml += `<li style="margin-bottom: 6px;">${remedy}</li>`;
+          });
+          remediesHtml += '</ul></div>';
+          addMessage(remediesHtml, "assistant", { html: true });
+        }
+
+        // Display when to see doctor
+        if (data.whenToSeeDoctor) {
+          let doctorHtml = `
+            <div class="advice" style="border-left: 3px solid #e74c3c;">
+              <div class="advice-title" style="color: #e74c3c;">🚨 When to See a Doctor</div>
+              <p>${data.whenToSeeDoctor}</p>
+            </div>`;
+          addMessage(doctorHtml, "assistant", { html: true });
+        }
+
+        // Add general advice
+        if (data.advice) {
+          let adviceHtml = `
+            <div class="advice">
+              <div class="advice-title">💡 General Advice</div>
+              <p>${data.advice}</p>
+            </div>`;
+          addMessage(adviceHtml, "assistant", { html: true });
+        }
+
+        // Add YouTube video link if available
+        if (data.youtube?.url) {
+          const channelInfo = data.youtube.channelName ?
+            `<p style="margin-top: 2px; font-size: 11px; color: #888;">📋 From: ${data.youtube.channelName}</p>` : '';
+
+          const youtubeHtml = `
+            <div class="advice">
+              <div class="advice-title">📺 Trusted Medical Content</div>
+              <div style="margin-top: 8px;">
+                <a href="${data.youtube.url}" target="_blank" 
+                   style="color: #FF0000; text-decoration: none; display: inline-flex; align-items: center; gap: 8px; font-weight: 500;">
+                  <span style="font-size: 16px;">▶️</span>
+                  ${data.youtube.title || 'Watch a helpful video about this condition'}
+                </a>
+                ${channelInfo}
+                ${data.youtube.description ? `<p style="margin-top: 4px; font-size: 12px; color: #666; line-height: 1.3;">${data.youtube.description}</p>` : ''}
+              </div>
+            </div>`;
+          addMessage(youtubeHtml, "assistant", { html: true });
+        }
+
+      } catch (error) {
+        addMessage(`❌ Quick analysis failed: ${error.message}`, "assistant");
+      }
+    }
+
+    // Handle image upload
+    imageUpload.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      currentImage = file;
+      fileStatus.textContent = `📄 ${file.name}`;
+      fileStatus.classList.add('has-file');
+    });
+
+    // Analyze image
+    async function analyzeImage() {
+      if (!currentImage) {
+        addMessage('❌ Please upload an image first');
+        return;
+      }
+
+      addMessage(`🔬 Analyzing medical image: ${currentImage.name}...`);
+
+      try {
+        const formData = new FormData();
+        formData.append('image', currentImage);
+
+        const response = await fetch('http://localhost:5000/api/generate', {
+          method: 'POST',
+          body: formData
+        });
+
+        if (!response.ok) {
+          let errMsg = `Server error: ${response.status}`;
+          try { const e = await response.json(); if (e.error) errMsg = e.error; } catch (_) { }
+          throw new Error(errMsg);
+        }
+
+        const data = await response.json();
+
+        // 1) prefer normalized predictions from the backend
+        let predictions = data?.conditions;
+
+        // 2) else parse from raw (```json … ```)
+        if (!predictions || !predictions.length) {
+          const j = extractLeadingJSONFromRaw(data?.raw || "");
+          predictions = j?.predictions || j?.conditions || [];
+        }
+
+        if (predictions && predictions.length > 0) {
+          // Convert backend format to display format
+          const displayPredictions = predictions.map(c => ({
+            label: c.label,
+            probability: c.confidence_pct ? c.confidence_pct / 100 : (c.probability || 0)
+          }));
+
+          // Set lastDerma for chips functionality
+          lastDerma.top = displayPredictions[0]?.label || null;
+          lastDerma.list = displayPredictions.map(p => p.label);
+
+          // Render predictions with percentages
+          let message = renderPred(displayPredictions);
+
+          // Add next question if available
+          if (data.next_question) {
+            message += `<div class="next-question">${nl2br(data.next_question)}</div>`;
+          }
+
+          // Add advice if available
+          if (data.advice) {
+            message += `<div class="advice"><b>Advice:</b> ${nl2br(data.advice)}</div>`;
+          }
+
+          addMessage(message || 'Analysis complete', "assistant", { html: true });
+
+          // Add inline symptom chips UI
+          addMessage(renderInlineSymptomUI(), "assistant", { html: true });
+
+          // Set session ID for future requests
+          if (data.sessionId) {
+            sessionId = data.sessionId;
+          }
+
+          // Mark that we have image analysis and enable treatment plan
+          hasImageAnalysis = true;
+          updateGetPlanButton();
+
+          // Chart rendering removed - using simple text display instead
+          // setTimeout(() => {
+          //   renderPredChart(predictions);
+          // }, 100);
+        } else {
+          addMessage(data.html || data.raw || "I couldn't read predictions from the response.", "assistant");
+        }
+      } catch (error) {
+        addMessage(`❌ Error: ${error.message}`, "assistant");
+      }
+    }
+
+    // Event listeners
+    sendBtn.addEventListener('click', sendMessage);
+    analyzeBtn.addEventListener('click', analyzeImage);
+
+    // Event delegation for inline chips UI
+    messagesContainer.addEventListener('click', async (e) => {
+      const card = e.target.closest('.chip-card');
+      if (!card) return;
+
+      if (e.target.classList.contains('chip')) {
+        e.target.classList.toggle('active');
+        // Visual feedback for active/inactive state
+        e.target.style.background = e.target.classList.contains('active')
+          ? 'rgba(8,145,178,0.45)'
+          : 'transparent';
+        e.target.style.borderColor = e.target.classList.contains('active')
+          ? '#0891B2'
+          : 'rgba(233,30,140,0.4)';
+        return;
+      }
+
+      if (e.target.classList.contains('chip-skip')) {
+        card.remove();
+        return;
+      }
+
+      if (e.target.classList.contains('chip-wizard-start')) {
+        // Start the wizard
+        card.remove();
+        const dp = document.getElementById('derma-panel');
+        if (dp) dp.style.display = 'none';
+        startDermaWizard();
+        return;
+      }
+
+      if (e.target.classList.contains('chip-submit')) {
+        if (!lastDerma || !lastDerma.top) { addMessage('Please analyze an image first.'); return; }
+        const symptoms = Array.from(card.querySelectorAll('.chip.active')).map(b => b.textContent.trim());
+        const duration = (card.querySelector('.chip-duration')?.value || '').trim();
+        const severity = (card.querySelector('.chip-severity')?.value || '').trim();
+        const location = (card.querySelector('.chip-location')?.value || '').trim();
+        try {
+          const res = await fetch('http://localhost:5000/api/derma/plan', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ sessionId, condition: lastDerma.top, symptoms, duration, severity, location })
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data?.error || 'Failed to get plan');
+
+          addMessage(renderDoctorSummary({
+            summary: data.summary,
+            virus_vs_bacteria: data.virus_vs_bacteria,
+            why_causes: data.why_causes,
+            likely_causes: data.likely_causes,
+            what_to_do_now: data.what_to_do_now,
+            home_remedies: data.home_remedies,
+            diet_and_home: data.diet_and_home,
+            food_plan: data.food_plan,
+            foods_to_eat: data.foods_to_eat,
+            foods_to_avoid: data.foods_to_avoid,
+            creams_topicals: data.creams_topicals,
+            how_to_use_topicals: data.how_to_use_topicals,
+            tablets_oral_to_discuss: data.tablets_oral_to_discuss,
+            how_to_use_orals: data.how_to_use_orals,
+            prevention: data.prevention,
+            prevention_detailed: data.prevention_detailed,
+            expected_course: data.expected_course,
+            expected_course_timeline: data.expected_course_timeline,
+            common_mistakes: data.common_mistakes,
+            faqs: data.faqs,
+            red_flags: data.red_flags,
+            red_flags_thresholds: data.red_flags_thresholds,
+            youtube: data.youtube,
+            side_effects_or_complications: data.side_effects_or_complications || []
+          }), "assistant", { html: true });
+          card.remove();
+        } catch (err) {
+          addMessage(`❌ ${err.message}`, "assistant");
+        }
+      }
+    });
+
+    messageInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') {
+        sendMessage();
+      }
+    });
+  </script>
+
+  <!-- Dermatology Wizard Script -->
+  <script>
+    (function () {
+      const STEPS = [
+        {
+          id: "symptoms",
+          type: "chips",
+          multiple: true,
+          question: "Any of these symptoms apply? (tap to select, then Next)",
+          options: [
+            "Itching", "Pain", "Burning sensation", "Swelling", "Increased redness",
+            "Warm to touch", "Discharge/pus", "Scaling/flaking", "Crusting",
+            "Spreading/growing", "Numbness", "Bleeding"
+          ],
+          required: false
+        },
+        {
+          id: "duration",
+          type: "text",
+          question: "How long have you had this condition? (e.g., 3 days, 1 week)",
+          placeholder: "e.g., 5 days",
+          required: true,
+          validate: v => /(\d+)\s*(day|week|month|d|w|m)/i.test(v) || /today|yesterday/i.test(v)
+        },
+        {
+          id: "severity",
+          type: "select",
+          question: "How severe is it?",
+          options: ["Mild", "Moderate", "Severe"],
+          required: true
+        },
+        {
+          id: "location",
+          type: "text",
+          question: "Where on your body is this? (e.g., elbows, face, groin)",
+          placeholder: "e.g., elbows, face",
+          required: false
+        }
+      ];
+
+      const answers = { symptoms: [] };
+      let stepIdx = 0;
+      const oldPanel = document.getElementById("derma-panel");
+
+      function getChatEl() {
+        return document.getElementById('messages');
+      }
+
+      function removeWizardBubble() {
+        const c = getChatEl();
+        if (!c) return;
+        c.querySelectorAll('[data-wizard]').forEach(el => el.remove());
+      }
+
+      function renderStep() {
+        const s = STEPS[stepIdx];
+        const isLast = stepIdx === STEPS.length - 1;
+
+        let inputHTML = "";
+        if (s.type === "chips") {
+          const picked = new Set(answers[s.id] || []);
+          inputHTML = `
+          <div id="wiz-chipbox" style="display:flex;flex-wrap:wrap;gap:.4rem;margin:.6rem 0 .8rem;">
+            ${s.options.map(o => {
+            const on = picked.has(o);
+            return `<span class="wiz-chip${on ? ' wiz-chip-on' : ''}" data-val="${o}">${o}</span>`;
+          }).join("")}
+          </div>`;
+        } else if (s.type === "select") {
+          inputHTML = `
+          <select id="wiz-field" style="width:100%;padding:.6rem .8rem;border:1.5px solid rgba(8,145,178,0.3);border-radius:.6rem;background:#fff;color:#0B1E33;margin:.6rem 0 .8rem;font-size:.9rem;">
+            <option value="">Select…</option>
+            ${s.options.map(o => `<option${answers[s.id] === o ? ' selected' : ''}>${o}</option>`).join("")}
+          </select>`;
+        } else {
+          inputHTML = `<input id="wiz-field" placeholder="${s.placeholder || ''}" value="${answers[s.id] || ''}" style="width:100%;padding:.6rem .8rem;border:1.5px solid rgba(8,145,178,0.3);border-radius:.6rem;background:#fff;color:#0B1E33;margin:.6rem 0 .8rem;font-size:.9rem;box-sizing:border-box;" />`;
+        }
+
+        const needsNext = s.required && s.type !== "chips";
+        const nav = `
+        <div style="display:flex;align-items:center;gap:.5rem;margin-top:.2rem;">
+          <button id="wiz-back" ${stepIdx === 0 ? 'disabled' : ''} style="padding:.42rem .85rem;border-radius:.6rem;border:1.5px solid rgba(8,145,178,0.35);background:#fff;color:#0891B2;cursor:pointer;font-size:.83rem;${stepIdx === 0 ? 'opacity:.35;cursor:not-allowed;' : ''}">← Back</button>
+          ${!s.required ? `<button id="wiz-skip" style="padding:.42rem .85rem;border-radius:.6rem;border:1.5px solid #ddd;background:#fff;color:#888;cursor:pointer;font-size:.83rem;">Skip</button>` : ''}
+          <button id="wiz-next" ${needsNext ? 'disabled' : ''} style="padding:.42rem 1.2rem;border-radius:.6rem;border:none;background:#0891B2;color:#fff;cursor:pointer;font-size:.85rem;font-weight:600;margin-left:auto;${needsNext ? 'opacity:.45;cursor:not-allowed;' : ''}">${isLast ? 'Get My Plan ✨' : 'Next →'}</button>
+        </div>`;
+
+        removeWizardBubble();
+        const chatEl = getChatEl();
+        if (!chatEl) return;
+
+        const bubble = document.createElement('div');
+        bubble.className = 'message bot';
+        bubble.setAttribute('data-wizard', 'true');
+        bubble.innerHTML = `
+        <div style="background:#ECFEFF;border:1.5px solid rgba(8,145,178,0.22);border-radius:14px;padding:1rem 1.1rem;">
+          <div style="font-size:.95rem;font-weight:700;color:#0891B2;margin-bottom:.35rem;">🩺 Dermatology Treatment Plan <span style="font-size:.75rem;font-weight:400;color:#888;">Step ${stepIdx + 1}/${STEPS.length}</span></div>
+          <div style="color:#0B1E33;font-size:.88rem;margin-bottom:.1rem;">${s.question}</div>
+          ${inputHTML}
+          ${nav}
+        </div>`;
+        chatEl.appendChild(bubble);
+        setTimeout(() => { chatEl.scrollTop = chatEl.scrollHeight; }, 80);
+
+        // Wire chips
+        if (s.type === "chips") {
+          const box = bubble.querySelector('#wiz-chipbox');
+          box.addEventListener('click', e => {
+            const el = e.target.closest('[data-val]');
+            if (!el) return;
+            const val = el.getAttribute('data-val');
+            const arr = new Set(answers[s.id] || []);
+            if (arr.has(val)) {
+              arr.delete(val);
+              el.classList.remove('wiz-chip-on');
+            } else {
+              arr.add(val);
+              el.classList.add('wiz-chip-on');
+            }
+            answers[s.id] = Array.from(arr);
+          });
+        } else {
+          const field = bubble.querySelector('#wiz-field');
+          const nextBtn = bubble.querySelector('#wiz-next');
+          const validate = () => {
+            const v = (field.value || "").trim();
+            if (!s.required) return true;
+            if (s.validate) return !!s.validate(v);
+            return !!v;
+          };
+          const updateNext = () => {
+            const ok = validate();
+            nextBtn.disabled = !ok;
+            nextBtn.style.opacity = ok ? '1' : '0.45';
+            nextBtn.style.cursor = ok ? 'pointer' : 'not-allowed';
+          };
+          field.addEventListener('input', updateNext);
+          field.addEventListener('change', updateNext);
+          field.addEventListener('keyup', e => {
+            if (e.key === 'Enter') { const nb = bubble.querySelector('#wiz-next'); if (nb && !nb.disabled) nb.click(); }
+          });
+          updateNext();
+        }
+
+        // Wire nav buttons
+        const backBtn = bubble.querySelector('#wiz-back');
+        const skipBtn = bubble.querySelector('#wiz-skip');
+        const nextBtn = bubble.querySelector('#wiz-next');
+
+        if (backBtn) backBtn.onclick = () => { if (stepIdx > 0) { stepIdx--; renderStep(); } };
+        if (skipBtn) skipBtn.onclick = () => {
+          if (s.type !== "chips") answers[s.id] = "";
+          advance();
+        };
+        if (nextBtn) nextBtn.onclick = () => {
+          if (s.type !== "chips") {
+            const field = bubble.querySelector('#wiz-field');
+            const v = (field ? field.value : "").trim();
+            if (s.required && !v) return;
+            if (s.validate && !s.validate(v)) return;
+            answers[s.id] = v;
+          }
+          advance();
+        };
+      }
+
+      function advance() {
+        if (stepIdx < STEPS.length - 1) {
+          stepIdx++;
+          renderStep();
+        } else {
+          submitDermaWizard();
+        }
+      }
+
+      async function submitDermaWizard() {
+        removeWizardBubble();
+        const chatEl = getChatEl();
+        // Show loading bubble
+        const loadBubble = document.createElement('div');
+        loadBubble.className = 'message bot';
+        loadBubble.setAttribute('data-wizard', 'loading');
+        loadBubble.innerHTML = `<div style="color:#0891B2;font-size:.9rem;padding:.3rem 0;">⏳ Getting your personalized treatment plan...</div>`;
+        if (chatEl) { chatEl.appendChild(loadBubble); chatEl.scrollTop = chatEl.scrollHeight; }
+
+        try {
+          const payload = {
+            sessionId: window.sessionId || "",
+            symptoms: answers.symptoms || [],
+            duration: answers.duration || "",
+            severity: answers.severity || "",
+            location: answers.location || ""
+          };
+          const res = await fetch("http://localhost:5000/api/derma/plan", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+          const data = await res.json();
+          removeWizardBubble();
+          if (!data || !data.ok) throw new Error("Failed to get plan");
+          if (window.renderDoctorSummary) {
+            addMessage(renderDoctorSummary(data), "assistant", { html: true });
+          } else {
+            addMessage(data.plan || data.message || "Treatment plan received!", "assistant");
+          }
+        } catch (e) {
+          removeWizardBubble();
+          addMessage(`Sorry, couldn't get the treatment plan right now. Please try again.`);
+        }
+      }
+
+      // Chip styles
+      const style = document.createElement("style");
+      style.textContent = `
+      .wiz-chip { display:inline-block; padding:.35rem .75rem; border:1.5px solid rgba(8,145,178,0.3); border-radius:999px; cursor:pointer; background:#fff; color:#0B1E33; font-size:.82rem; transition:all .15s; user-select:none; }
+      .wiz-chip:hover { border-color:#0891B2; color:#0891B2; background:rgba(8,145,178,0.06); }
+      .wiz-chip-on { background:rgba(8,145,178,0.12) !important; border-color:#0891B2 !important; color:#0891B2 !important; }
+    `;
+      document.head.appendChild(style);
+
+      window.startDermaWizard = function () {
+        if (!window.lastDerma || !window.lastDerma.top) {
+          addMessage('Please analyze a skin image first before getting treatment recommendations.');
+          return;
+        }
+        if (oldPanel) oldPanel.style.display = "none";
+        stepIdx = 0;
+        answers.symptoms = [];
+        delete answers.duration;
+        delete answers.severity;
+        delete answers.location;
+        renderStep();
+      };
+    })();
+  </script>
+
+  <!-- Vaccination Panel -->
+  <div id="vax-panel" class="vax-modal" style="display:none">
+    <div class="vax-card">
+      <div class="vax-head">
+        <div class="vax-title">Vaccination Assistant <span class="vax-badge">Not medical advice</span></div>
+        <button id="vax-close" type="button" class="icon-btn">✕</button>
+      </div>
+
+      <!-- Keep your form/content here; minimal stub is fine -->
+      <form id="vax-form" class="vax-form">
+        <div class="vax-row">
+          <label>Name</label>
+          <input id="vax-name" type="text" placeholder="Your name" required>
+        </div>
+        <div class="vax-row">
+          <label>Date of birth</label>
+          <input id="vax-dob" type="date" required>
+        </div>
+        <div class="vax-actions">
+          <button type="submit" class="btn">Generate schedule</button>
+          <button id="vax-clear" type="button" class="btn ghost">Clear</button>
+        </div>
+      </form>
+
+      <div id="vax-schedule"></div>
+    </div>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      const panel = document.getElementById('vax-panel');
+      const openBtn = document.getElementById('btn-vax');
+      const closeBtn = document.getElementById('vax-close');
+      const form = document.getElementById('vax-form');
+      const nm = document.getElementById('vax-name');
+      const dob = document.getElementById('vax-dob');
+      const clearBtn = document.getElementById('vax-clear');
+      const schedEl = document.getElementById('vax-schedule');
+
+      if (!panel || !openBtn) {
+        console.warn('Vaccination elements not found: #btn-vax or #vax-panel');
+        return;
+      }
+
+      // Accepts 2006-03-16, 16-03-2006, 16/03/2006
+      function parseDOB(str) {
+        if (!str) return null;
+        const s = String(str).trim();
+        let m;
+        if ((m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/))) {          // ISO
+          return new Date(`${m[1]}-${m[2]}-${m[3]}T00:00:00`);
+        }
+        if ((m = s.match(/^(\d{2})[-/](\d{2})[-/](\d{4})$/))) {    // DD-MM-YYYY or DD/MM/YYYY
+          return new Date(`${m[3]}-${m[2]}-${m[1]}T00:00:00`);
+        }
+        const d = new Date(s);
+        return isNaN(d) ? null : d;
+      }
+
+      function fmt(d) {
+        try { return new Date(d).toLocaleDateString(); } catch { return String(d); }
+      }
+
+      // Simplified, generic schedule (WHO/CDC-like; no doses given; regional variance noted)
+      const VAX = [
+        { name: "HepB (birth)", atM: 0, note: "Birth dose where recommended" },
+        { name: "BCG (where recommended)", atM: 0, optional: true },
+        { name: "DTP/DTaP + Hib + IPV/OPV (1st series)", atM: 2, note: "Typically 6–10–14 weeks schedule" },
+        { name: "PCV (pneumococcal) series", atM: 2 },
+        { name: "Rotavirus series (max age applies)", atM: 2, note: "Age-limited start; ask clinician" },
+        { name: "MMR / Measles", atM: 9 },
+        { name: "Varicella", atM: 12, optional: true },
+        { name: "HepA (where recommended)", atM: 12, optional: true },
+        { name: "DTaP/IPV booster", atM: 48 },
+        { name: "Tdap (preteen/teen booster)", atM: 120 },
+        { name: "HPV (2-dose if started 9–14y)", atM: 132, note: "Best before sexual debut" },
+        { name: "Meningococcal (per programme)", atM: 132, optional: true },
+        { name: "Influenza (annual)", atM: 156, repeatY: 1, floating: true, note: "Annual, before flu season" },
+        { name: "COVID-19 (per current programme)", atM: 156, floating: true },
+        { name: "Td/Tdap booster (every 10y)", atM: 240, repeatY: 10, floating: true }
+      ];
+
+      // Build schedule from Date object
+      function buildScheduleFromDate(dobDate) {
+        const now = new Date();
+        const addMonths = (d, m) => { const x = new Date(d); x.setMonth(x.getMonth() + m); return x; };
+        const diffDays = (a, b) => Math.round((a - b) / (24 * 3600 * 1000));
+
+        const rows = [];
+        for (const v of VAX) {
+          const firstDue = addMonths(dobDate, v.atM);
+          if (!v.repeatY) {
+            rows.push({ name: v.name, due: firstDue, note: v.note || "", optional: !!v.optional, floating: !!v.floating });
+          } else {
+            let k = 0, next = new Date(firstDue);
+            while (next < addMonths(now, 120)) {
+              rows.push({ name: v.name, due: new Date(next), note: v.note || "", optional: !!v.optional, floating: !!v.floating });
+              k++; next = addMonths(firstDue, k * 12 * v.repeatY);
+            }
+          }
+        }
+
+        return rows.map(r => {
+          const delta = diffDays(now, r.due);
+          let status = "upcoming", badge = "vax-upcoming", when = `in ${Math.max(0, -delta)} days`;
+          if (delta >= 0 && delta <= 60) { status = "due"; badge = "vax-due"; when = `due now (window ~60d)`; }
+          if (delta > 60) { status = "overdue"; badge = "vax-overdue"; when = `overdue by ${delta - 60} days`; }
+          return { ...r, status, badge, when };
+        }).sort((a, b) => a.due - b.due);
+      }
+
+      function renderSchedule(name, dobDate, sexVal) {
+        const rows = buildScheduleFromDate(dobDate);
+        const dobISO = dobDate.toISOString().slice(0, 10);
+
+        const head = `
+        <div class="vax-section">
+          <div class="title">Schedule for ${name}
+            <span class="vax-chip">${fmt(dobDate)} (DOB)</span>
+            ${sexVal ? `<span class="vax-chip">${sexVal}</span>` : ""}
+          </div>
+          <div class="vax-note">Generic guidance only. Follow your local programme / clinician.</div>
+        </div>`;
+
+        const groups = { overdue: [], due: [], upcoming: [] };
+        rows.forEach(r => groups[r.status].push(r));
+
+        function list(title, key) {
+          const items = groups[key].slice(0, 50).map(r => `
+          <div class="vax-section ${r.badge}">
+            <div class="title">${r.name} — <span class="vax-chip">${fmt(r.due)}</span> <span class="vax-chip">${r.when}</span> ${r.optional ? `<span class="vax-chip">programme-dependent</span>` : ""}</div>
+            ${r.note ? `<div class="vax-note">${r.note}</div>` : ""}
+          </div>`).join("");
+          return `<div>${items || `<div class="vax-note">None</div>`}</div>`;
+        }
+
+        schedEl.innerHTML = head
+          + `<div class="title" style="margin-top:.4rem">Overdue</div>${list("Overdue", "overdue")}`
+          + `<div class="title" style="margin-top:.6rem">Due now</div>${list("Due", "due")}`
+          + `<div class="title" style="margin-top:.6rem">Upcoming</div>${list("Upcoming", "upcoming")}`;
+      }
+
+      // open
+      openBtn.addEventListener('click', function (e) {
+        e.preventDefault();                   // don't submit any surrounding form
+        panel.style.display = 'flex';
+        // Restore saved data
+        try {
+          const s = JSON.parse(localStorage.getItem('vax_user') || '{}');
+          if (s.name) nm.value = s.name;
+          if (s.dob) dob.value = s.dob;
+          if (s.name && s.dob) {
+            const dobDate = parseDOB(s.dob);
+            if (dobDate) renderSchedule(s.name, dobDate, s.sex || "");
+          }
+        } catch { }
+      });
+
+      // close
+      if (closeBtn) closeBtn.addEventListener('click', () => panel.style.display = 'none');
+
+      // click outside card to close
+      panel.addEventListener('click', (e) => {
+        if (e.target === panel) panel.style.display = 'none';
+      });
+
+      // Enhanced form submit handler
+      form?.addEventListener('submit', (e) => {
+        e.preventDefault();
+
+        const name = nm.value.trim() || "you";
+        const dobDate = parseDOB(dob.value);
+
+        if (!dobDate) {
+          schedEl.innerHTML = `
+          <div class="vax-section vax-overdue">
+            Please enter a valid date of birth (YYYY-MM-DD or DD-MM-YYYY).
+          </div>`;
+          return;
+        }
+
+        // persist & render
+        localStorage.setItem('vax_user', JSON.stringify({
+          name, dob: dobDate.toISOString().slice(0, 10), sex: ""
+        }));
+        renderSchedule(name, dobDate, "");
+      });
+
+      // Clear functionality
+      clearBtn?.addEventListener('click', () => {
+        nm.value = "";
+        dob.value = "";
+        schedEl.innerHTML = "";
+        localStorage.removeItem('vax_user');
+      });
+
+      // expose for other code (optional)
+      window.openVaccination = () => panel.style.display = 'flex';
+      window.closeVaccination = () => panel.style.display = 'none';
+    });
+  </script>
+
+  <script>
+    (() => {
+      function enhance(root = document) {
+        const nodes = root.querySelectorAll('.advice li, .advice p, .vax-section li, .vax-section p');
+        nodes.forEach(el => {
+          if (el.dataset.explainEnhanced) return;
+          // Wrap "(Simple: ...)" → <span class="explain-note">...</span>
+          el.innerHTML = el.innerHTML.replace(/\s*\(Simple:\s*([^)]*?)\)/gi,
+            ' <span class="explain-note">($1)</span>');
+          el.dataset.explainEnhanced = "1";
+          // optional: add left guide class for nicer vertical alignment
+          const card = el.closest('.advice');
+          if (card) card.classList.add('with-guide');
+        });
+      }
+      // run now + watch future assistant messages
+      enhance();
+      new MutationObserver(m => m.forEach(() => enhance())).observe(document.body, { childList: true, subtree: true });
+    })();
+
+    // ════════ SIDEBAR & AUTH ════════
+    function toggleSidebar() {
+      document.getElementById('sidebar').classList.toggle('open');
+      document.getElementById('sbOverlay').classList.toggle('open');
+    }
+
+    (function checkAuth() {
+      var t = localStorage.getItem('authToken');
+      var btn = document.getElementById('authBtn');
+      if (!btn) return;
+      if (t) {
+        btn.textContent = 'Dashboard';
+        btn.href = 'health-dashboard.html';
+      }
+    })();
+
+    
+
+    // ════════ TARGET CURSOR (React Bits) ════════
+    (function initTargetCursor() {
+      const CORNER_ANGLES = [0, 90, 180, 270];
+      const QUARTER = Math.PI / 2;
+
+      const spring = (state, goal, stiffness, damping, dt) => {
+        const steps = 2;
+        const h = dt / steps;
+        for (let i = 0; i < steps; i++) {
+          state.v += (stiffness * (goal - state.x) - damping * state.v) * h;
+          state.x += state.v * h;
+        }
+      };
+
+      const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
+      if (!finePointer.matches) return;
+
+      const root = document.getElementById('targetCursor');
+      if (!root) return;
+
+      const cornerRefs = root.querySelectorAll('.target-cursor__corner');
+      const dot = root.querySelector('.target-cursor__dot');
+      const label = root.querySelector('.target-cursor__label');
+
+      const settings = {
+        targetSelector: 'a, button, input, textarea, select, .upload-btn, .analyze-btn, .send-btn, .chip, .symptom-chip, .get-plan-btn, [data-cursor-label]',
+        cursorColor: '#ffffff',
+        cursorColorOnTarget: '#00d2ff',
+        spinDuration: 2,
+        hoverDuration: 0.2,
+        parallaxOn: true,
+        hideDefaultCursor: true,
+        size: 36,
+        cornerSize: 12,
+        thickness: 2.5,
+        padding: 6,
+        matchRadius: true,
+        dotSize: 4,
+        showLabel: true,
+        clickEffect: true
+      };
+
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const style = document.createElement('style');
+      document.head.appendChild(style);
+
+      const pointer = { x: 0, y: 0, inside: false, seen: false, pressed: false };
+      const centerX = { x: 0, v: 0 };
+      const centerY = { x: 0, v: 0 };
+      const halfW = { x: 0, v: 0 };
+      const halfH = { x: 0, v: 0 };
+      const radius = { x: 0, v: 0 };
+      const turn = { x: 0, v: 0 };
+      const lock = { x: 0, v: 0 };
+      const press = { x: 0, v: 0 };
+      const presence = { x: 0, v: 0 };
+
+      let target = null;
+      let targetRadius = 0;
+      let quarter = 0;
+      let spinSpeed = 0;
+      let raf = 0;
+      let last = 0;
+      let lastLabel = '';
+      let lastColor = '';
+
+      const hideCursor = () => {
+        const rule = settings.hideDefaultCursor && pointer.inside ? 'html, html * { cursor: none !important; }' : '';
+        if (style.textContent !== rule) style.textContent = rule;
+      };
+
+      const findTarget = (x, y, element) => {
+        const node = element || document.elementFromPoint(x, y);
+        return node?.closest?.(settings.targetSelector) || null;
+      };
+
+      const lockOn = (next) => {
+        if (next === target) return;
+        target = next;
+        if (target) {
+          const angle = turn.x;
+          quarter = Math.round(angle / QUARTER);
+          const corner = parseFloat(getComputedStyle(target).borderTopLeftRadius) || 0;
+          targetRadius = corner;
+          spinSpeed = 0;
+        }
+      };
+
+      const frame = (now) => {
+        raf = 0;
+        const s = settings;
+        const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60;
+        last = now;
+
+        if (target && !target.isConnected) lockOn(null);
+        const rect = target ? target.getBoundingClientRect() : null;
+        const locked = !!rect && pointer.inside;
+
+        const snapW = 4.6 / Math.max(0.05, s.hoverDuration);
+        const snapK = snapW * snapW;
+        const snapC = 2 * 0.62 * snapW;
+
+        spring(presence, pointer.inside ? 1 : 0, 260, 32, dt);
+        spring(lock, locked ? 1 : 0, snapK, 2 * snapW, dt);
+        spring(press, pointer.pressed && s.clickEffect ? 1 : 0, 900, 40, dt);
+
+        let goalX = pointer.x;
+        let goalY = pointer.y;
+        let goalW = s.size / 2;
+        let goalH = s.size / 2;
+        let goalR = Math.min(2, s.cornerSize / 4);
+
+        if (locked) {
+          const cx = rect.left + rect.width / 2;
+          const cy = rect.top + rect.height / 2;
+          const lean = s.parallaxOn ? 0.08 : 0;
+          goalX = cx + (pointer.x - cx) * lean;
+          goalY = cy + (pointer.y - cy) * lean;
+          const odd = Math.abs(quarter) % 2 === 1;
+          const w = rect.width / 2 + s.padding;
+          const h = rect.height / 2 + s.padding;
+          goalW = odd ? h : w;
+          goalH = odd ? w : h;
+          goalR = s.matchRadius ? Math.min(targetRadius + Math.max(0, s.padding), s.cornerSize) : 0;
+        }
+
+        if (!pointer.inside && presence.x < 0.01) pointer.seen = false;
+        if (!pointer.seen) {
+          centerX.x = goalX;
+          centerY.x = goalY;
+          halfW.x = goalW;
+          halfH.x = goalH;
+          pointer.seen = pointer.inside;
+        }
+
+        const follow = locked ? snapK : 2200;
+        const followC = locked ? snapC : 2 * Math.sqrt(2200);
+
+        spring(centerX, goalX, follow, followC, dt);
+        spring(centerY, goalY, follow, followC, dt);
+        spring(halfW, goalW, snapK, snapC, dt);
+        spring(halfH, goalH, snapK, snapC, dt);
+        spring(radius, goalR, snapK, 2 * snapW, dt);
+
+        if (locked) {
+          spring(turn, quarter * QUARTER, snapK, snapC, dt);
+        } else {
+          const speed = s.spinDuration > 0 && !reduce ? (Math.PI * 2) / s.spinDuration : 0;
+          spinSpeed += (speed - spinSpeed) * (1 - Math.exp(-dt * 3));
+          turn.v = spinSpeed;
+          turn.x += spinSpeed * dt;
+        }
+
+        const squeeze = 1 - press.x * 0.14;
+        const cos = Math.cos(turn.x);
+        const sin = Math.sin(turn.x);
+        const w = Math.max(0, halfW.x) * squeeze;
+        const h = Math.max(0, halfH.x) * squeeze;
+        const local = [
+          [-w, -h],
+          [w, -h],
+          [w, h],
+          [-w, h]
+        ];
+        const r = Math.max(0, Math.min(radius.x, s.cornerSize));
+        const degrees = (turn.x * 180) / Math.PI;
+        let left = Infinity;
+        let top = Infinity;
+
+        cornerRefs.forEach((corner, i) => {
+          if (!corner) return;
+          const [lx, ly] = local[i];
+          const x = centerX.x + lx * cos - ly * sin;
+          const y = centerY.x + lx * sin + ly * cos;
+          left = Math.min(left, x);
+          top = Math.min(top, y);
+          corner.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) rotate(${(CORNER_ANGLES[i] + degrees).toFixed(2)}deg)`;
+          corner.style.width = `${s.cornerSize}px`;
+          corner.style.height = `${s.cornerSize}px`;
+          corner.style.borderWidth = `${s.thickness}px 0 0 ${s.thickness}px`;
+          corner.style.borderTopLeftRadius = `${r.toFixed(2)}px`;
+        });
+
+        if (dot) {
+          const dotScale = 1 - press.x * 0.35;
+          dot.style.transform = `translate3d(${pointer.x}px, ${pointer.y}px, 0) translate(-50%, -50%) scale(${dotScale.toFixed(3)})`;
+          dot.style.width = `${s.dotSize}px`;
+          dot.style.height = `${s.dotSize}px`;
+        }
+
+        if (label) {
+          const text = s.showLabel && target ? target.getAttribute('data-cursor-label') || '' : '';
+          if (text && text !== lastLabel) label.textContent = text;
+          if (text) lastLabel = text;
+          const shown = text ? Math.max(0, Math.min(1, lock.x)) : 0;
+          label.style.transform = `translate3d(${left.toFixed(2)}px, ${(top - 8).toFixed(2)}px, 0) translateY(-100%) translateY(${((1 - shown) * 4).toFixed(2)}px)`;
+          label.style.opacity = shown.toFixed(3);
+        }
+
+        const mix = s.cursorColorOnTarget ? Math.round(Math.max(0, Math.min(1, lock.x)) * 100) : 0;
+        const color = mix ? s.cursorColorOnTarget : s.cursorColor;
+        if (color !== lastColor) {
+          root.style.setProperty('--target-cursor-color', color);
+          lastColor = color;
+        }
+
+        root.style.opacity = Math.max(0, Math.min(1, presence.x)).toFixed(3);
+
+        const resting = !pointer.inside && presence.x < 0.002 && Math.abs(presence.v) < 0.002 && Math.abs(lock.x) < 0.002 && Math.abs(press.x) < 0.002;
+        const spinning = pointer.inside && !locked && spinSpeed > 0.0001;
+        const moving = Math.abs(centerX.v) + Math.abs(centerY.v) + Math.abs(halfW.v) + Math.abs(halfH.v) + Math.abs(turn.v) > 0.01 ||
+          Math.abs(goalX - centerX.x) + Math.abs(goalY - centerY.x) > 0.05 ||
+          Math.abs(lock.v) + Math.abs(press.v) + Math.abs(presence.v) > 0.001;
+
+        if (!resting && (spinning || moving || locked)) {
+          raf = requestAnimationFrame(frame);
+        } else {
+          last = 0;
+        }
+      };
+
+      const wake = () => {
+        if (!raf) raf = requestAnimationFrame(frame);
+      };
+
+      const onPointerMove = (event) => {
+        if (event.pointerType && event.pointerType !== 'mouse') return;
+        pointer.x = event.clientX;
+        pointer.y = event.clientY;
+        if (!pointer.inside) {
+          pointer.inside = true;
+          hideCursor();
+        }
+        lockOn(findTarget(pointer.x, pointer.y, event.target));
+        wake();
+      };
+
+      const onPointerDown = (event) => {
+        if (event.pointerType && event.pointerType !== 'mouse') return;
+        pointer.pressed = true;
+        wake();
+      };
+
+      const onPointerUp = () => {
+        pointer.pressed = false;
+        wake();
+      };
+
+      const onLeave = () => {
+        pointer.inside = false;
+        pointer.pressed = false;
+        lockOn(null);
+        hideCursor();
+        wake();
+      };
+
+      const onScroll = () => {
+        if (!pointer.inside) return;
+        lockOn(findTarget(pointer.x, pointer.y));
+        wake();
+      };
+
+      window.addEventListener('pointermove', onPointerMove, { passive: true });
+      window.addEventListener('pointerdown', onPointerDown, { passive: true });
+      window.addEventListener('pointerup', onPointerUp, { passive: true });
+      window.addEventListener('scroll', onScroll, { passive: true, capture: true });
+      document.documentElement.addEventListener('pointerleave', onLeave);
+      window.addEventListener('blur', onLeave);
+      hideCursor();
+      wake();
+    })();
+  </script>
+
+  <!-- ════════ REACT BITS PARTICLES CONTROLLER ════════ -->
+  <script>
+// Vanilla WebGL2 Implementation of React Bits Particles
+(function initReactBitsParticles() {
+  const container = document.getElementById('particles-bg');
+  const canvas = document.getElementById('particles-canvas');
+  if (!container || !canvas) return;
+
+  const gl = canvas.getContext('webgl2', {
+    alpha: true,
+    premultipliedAlpha: true,
+    antialias: false,
+    depth: false,
+    stencil: false
+  });
+  if (!gl) return;
+
+  const SHAPES = { circle: 0, square: 1, ring: 2, sparkle: 3 };
+  const EFFECTS = { parallax: 0, repel: 1, attract: 2 };
+  const DRIFTS = { none: 0, up: 1, down: 2, forward: 3 };
+  const MAX_COUNT = 20000;
+  const MAX_LINKED = 900;
+  const MAX_LINES = 9000;
+  const MAX_BURSTS = 4;
+  const DEPTH = 10;
+  const FOCAL = 1 / Math.tan((7.5 * Math.PI) / 180);
+  const NEAR = 0.1;
+  const FAR = 100;
+  const INTRO_SECONDS = 1.8;
+  const BURST_SECONDS = 1.5;
+  const BURST_SPEED = 520;
+  const BURST_WIDTH = 46;
+
+  const PARTICLE_VERTEX = `#version 300 es
+precision highp float;
+layout(location = 0) in vec2 aCorner;
+layout(location = 1) in vec3 aPosition;
+layout(location = 2) in vec4 aRandom;
+layout(location = 3) in vec3 aColor;
+uniform mat3 uRotation;
+uniform vec3 uOffset;
+uniform float uSpread;
+uniform float uTime;
+uniform float uCamera;
+uniform float uAspect;
+uniform vec2 uView;
+uniform float uRatio;
+uniform float uSize;
+uniform float uRandomness;
+uniform float uBlur;
+uniform float uFocus;
+uniform float uGlow;
+uniform float uTwinkle;
+uniform int uShape;
+uniform int uDrift;
+uniform float uTravel;
+uniform vec4 uPointer;
+uniform int uEffect;
+uniform float uStrength;
+uniform vec4 uBursts[4];
+uniform int uBurstCount;
+uniform float uReveal;
+out vec2 vLocal;
+out float vRadius;
+out float vBlur;
+out float vAlpha;
+out float vHalo;
+out float vSeed;
+out vec3 vColor;
+
+vec3 bob(vec4 r, float t) {
+  return vec3(
+    sin(t * r.z + 6.28 * r.w) * mix(0.1, 1.5, r.x),
+    sin(t * r.y + 6.28 * r.x) * mix(0.1, 1.5, r.w),
+    sin(t * r.w + 6.28 * r.y) * mix(0.1, 1.5, r.z)
+  );
+}
+
+void main() {
+  vec3 pos = aPosition * uSpread;
+  pos.z *= 10.0;
+  vec3 wobble = bob(aRandom, uTime);
+  vec3 world = uRotation * pos + uOffset + wobble;
+  float edge = 1.0;
+  if (uDrift == 1 || uDrift == 2) {
+    float span = uSpread * 2.0 + 3.0;
+    float k = mod(aRandom.w * span + uOffset.y + wobble.y + (uDrift == 1 ? uTravel : -uTravel), span);
+    world.y = k - span * 0.5;
+    edge = smoothstep(0.0, span * 0.12, k) * smoothstep(span, span * 0.88, k);
+  } else if (uDrift == 3) {
+    float span = uSpread * 10.0 * 2.0 + 3.0;
+    float k = mod(aRandom.y * span + uOffset.z + wobble.z + uTravel, span);
+    world.z = k - span * 0.5;
+    edge = smoothstep(0.0, span * 0.1, k);
+  }
+  vec3 view = world - vec3(0.0, 0.0, uCamera);
+  float dist = length(view);
+  float ahead = -view.z;
+  if (ahead < 0.1 || ahead > 100.0) {
+    gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+    return;
+  }
+  edge *= smoothstep(1.0, 4.0, ahead);
+  vec2 ndc = vec2(view.x * 7.595754 / uAspect, view.y * 7.595754) / ahead;
+  vec2 screen = (ndc * 0.5 + 0.5) * uView;
+
+  vec2 shift = vec2(0.0);
+  float flash = 0.0;
+  if (uEffect != 0 && uPointer.z > 0.001) {
+    vec2 delta = screen - uPointer.xy;
+    float reach = length(delta);
+    float falloff = exp(-dot(delta, delta) / (uPointer.w * uPointer.w));
+    vec2 away = reach > 0.001 ? delta / reach : vec2(0.0);
+    shift += (uEffect == 1 ? away * uPointer.w * 0.5 : -delta * 0.6) * falloff * uStrength * uPointer.z;
+  }
+  for (int i = 0; i < 4; i++) {
+    if (i >= uBurstCount) break;
+    vec4 burst = uBursts[i];
+    vec2 delta = screen - burst.xy;
+    float reach = length(delta);
+    float wave = exp(-pow((reach - burst.z * 520.0) / 46.0, 2.0));
+    vec2 away = reach > 0.001 ? delta / reach : vec2(0.0);
+    float fade = (1.0 - burst.z) * (1.0 - burst.z) * burst.w;
+    shift += away * wave * fade * 56.0 * smoothstep(0.0, 30.0, reach);
+    flash += wave * fade;
+  }
+  screen += shift;
+
+  float diameter = (uRandomness <= 0.0 ? uSize : uSize * (1.0 + uRandomness * (aRandom.x - 0.5)) / dist) * (1.0 + min(flash, 1.0) * 0.6);
+  float device = diameter * uRatio;
+  float radius = max(diameter, 1.0 / uRatio) * 0.5;
+  float coverage = min(1.0, device * device);
+  float blur = uBlur * max(uFocus - dist, 0.0) / max(dist, 1.0);
+  float halo = uGlow > 0.0 ? radius * 2.5 + 2.0 : 0.0;
+  float extent = radius * (uShape == 3 ? 1.6 : 1.0) + blur + halo + 1.5;
+
+  float twinkle = 1.0 - uTwinkle * 0.6 * (0.5 + 0.5 * sin(uTime * (6.0 + aRandom.y * 14.0) + aRandom.w * 40.0));
+  float far = smoothstep(100.0, 90.0, ahead);
+  float focus = radius / (radius + blur);
+  float reveal = clamp(uReveal * 1.6 - aRandom.z * 0.6, 0.0, 1.0);
+
+  vLocal = aCorner * extent;
+  vRadius = radius;
+  vBlur = blur;
+  vHalo = halo;
+  vSeed = aRandom.y;
+  vAlpha = min(1.0, coverage * twinkle * (1.0 + flash * 1.4)) * far * edge * max(focus, 0.35) * reveal * reveal;
+  vColor = aColor;
+  gl_Position = vec4((screen + aCorner * extent) / uView * 2.0 - 1.0, 0.0, 1.0);
+}`;
+
+  const PARTICLE_FRAGMENT = `#version 300 es
+precision highp float;
+precision highp int;
+uniform int uShape;
+uniform float uGlow;
+uniform float uRatio;
+uniform float uTime;
+uniform float uSoft;
+uniform float uShimmer;
+uniform float uOpacity;
+in vec2 vLocal;
+in float vRadius;
+in float vBlur;
+in float vAlpha;
+in float vHalo;
+in float vSeed;
+in vec3 vColor;
+out vec4 outColor;
+
+float ray(vec2 q, float aa) {
+  float width = 0.14 * max(0.0, 1.0 - q.x);
+  return (1.0 - smoothstep(width - aa, width + aa, q.y)) * step(q.x, 1.0);
+}
+
+void main() {
+  float soft = vBlur + 0.7 / uRatio + vRadius * uSoft;
+  float d = length(vLocal);
+  float shape;
+  if (uShape == 1) {
+    float box = max(abs(vLocal.x), abs(vLocal.y));
+    shape = 1.0 - smoothstep(vRadius * 0.86 - soft, vRadius * 0.86 + soft, box);
+  } else if (uShape == 2) {
+    float edge = max(vRadius * 0.22, 0.6 / uRatio);
+    shape = 1.0 - smoothstep(edge - soft, edge + soft, abs(d - vRadius * 0.8));
+  } else if (uShape == 3) {
+    float reach = vRadius * 1.6;
+    vec2 q = abs(vLocal) / max(reach, 0.0001);
+    float aa = soft / max(reach, 0.0001);
+    shape = max(max(ray(q, aa), ray(q.yx, aa)), 1.0 - smoothstep(vRadius * 0.32 - soft, vRadius * 0.32 + soft, d));
+  } else {
+    shape = 1.0 - smoothstep(vRadius - soft, vRadius + soft, d);
+  }
+  float halo = vHalo > 0.0 ? exp(-d / (vHalo * 0.35)) * uGlow * 0.4 : 0.0;
+  float alpha = clamp(shape + halo * (1.0 - shape), 0.0, 1.0) * vAlpha * uOpacity * (1.0 - uSoft);
+  if (alpha < 0.002) discard;
+  vec2 uv = vLocal / max(vRadius * 2.0, 0.0001) + 0.5;
+  vec3 color = clamp(vColor + uShimmer * 0.2 * sin(uv.yxx + uTime + vSeed * 6.28), 0.0, 1.0);
+  outColor = vec4(color * alpha, alpha);
+}`;
+
+  const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+
+  const compile = (gl, type, source) => {
+    const shader = gl.createShader(type);
+    if (!shader) return null;
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    if (gl.getShaderParameter(shader, gl.COMPILE_STATUS)) return shader;
+    gl.deleteShader(shader);
+    return null;
+  };
+
+  const link = (gl, vertexSource, fragmentSource) => {
+    const vertex = compile(gl, gl.VERTEX_SHADER, vertexSource);
+    const fragment = compile(gl, gl.FRAGMENT_SHADER, fragmentSource);
+    const program = gl.createProgram();
+    if (!vertex || !fragment || !program) return null;
+    gl.attachShader(program, vertex);
+    gl.attachShader(program, fragment);
+    gl.linkProgram(program);
+    gl.deleteShader(vertex);
+    gl.deleteShader(fragment);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+      gl.deleteProgram(program);
+      return null;
+    }
+    const uniforms = {};
+    const count = gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS);
+    for (let i = 0; i < count; i++) {
+      const info = gl.getActiveUniform(program, i);
+      if (info) uniforms[info.name.replace('[0]', '')] = gl.getUniformLocation(program, info.name);
+    }
+    return { program, uniforms };
+  };
+
+  const seeded = seed => {
+    let state = seed >>> 0;
+    return () => {
+      state = (state + 0x6d2b79f5) >>> 0;
+      let t = state;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  };
+
+  const easeOut = t => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+  const wrap = (value, span) => ((value % span) + span) % span;
+
+  const dots = link(gl, PARTICLE_VERTEX, PARTICLE_FRAGMENT);
+  if (!dots) return;
+
+  const corners = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, corners);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+
+  const positionBuffer = gl.createBuffer();
+  const randomBuffer = gl.createBuffer();
+  const colorBuffer = gl.createBuffer();
+  const dotVao = gl.createVertexArray();
+  gl.bindVertexArray(dotVao);
+  gl.bindBuffer(gl.ARRAY_BUFFER, corners);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+
+  const attach = (buffer, location, width) => {
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+    gl.enableVertexAttribArray(location);
+    gl.vertexAttribPointer(location, width, gl.FLOAT, false, 0, 0);
+    gl.vertexAttribDivisor(location, 1);
+  };
+  attach(positionBuffer, 1, 3);
+  attach(randomBuffer, 2, 4);
+  attach(colorBuffer, 3, 3);
+
+  // Parse hex colors
+  const parseHex = (hex) => {
+    hex = hex.replace('#', '');
+    if (hex.length === 3) hex = hex.split('').map(c => c + c).join('');
+    const num = parseInt(hex, 16);
+    return [(num >> 16 & 255) / 255, (num >> 8 & 255) / 255, (num & 255) / 255];
+  };
+
+  const settings = {
+    count: 2200, // Smooth particle volume matching user's particleCount: 3090
+    spread: 10,
+    speed: 0.1,
+    colors: ["#ffffff", "#ffffff", "#1d9cb3"],
+    mouse: true,
+    hoverFactor: 1,
+    soft: false,
+    size: 120,
+    randomness: 2,
+    camera: 20,
+    rotate: true,
+    shape: SHAPES.circle,
+    glow: 2,
+    twinkle: 0.3,
+    depthOfField: 0,
+    hoverEffect: EFFECTS.parallax,
+    hoverRadius: 140,
+    clickBurst: true,
+    drift: DRIFTS.none,
+    driftSpeed: 1,
+    variation: 0,
+    intro: true,
+    opacity: 1,
+    lightMode: false
+  };
+
+  const view = { width: 1, height: 1, ratio: 1 };
+  const pointer = { x: 0, y: 0, sx: 0, sy: 0, nx: 0, ny: 0, inside: false, active: 0 };
+  const state = {
+    clock: 0,
+    spin: 0,
+    travel: 0,
+    offsetX: 0,
+    offsetY: 0,
+    reveal: settings.intro ? 0 : 1
+  };
+  const bursts = [];
+  const packedBursts = new Float32Array(MAX_BURSTS * 4);
+  const cloud = {
+    count: 0,
+    positions: new Float32Array(0),
+    randoms: new Float32Array(0),
+    colors: new Float32Array(0)
+  };
+  let raf = 0;
+  let last = 0;
+  let visible = true;
+
+  const rebuild = () => {
+    const next = seeded(settings.variation * 7919 + 1);
+    const total = settings.count;
+    const positions = new Float32Array(total * 3);
+    const randoms = new Float32Array(total * 4);
+    const tints = new Float32Array(total * 3);
+    const swatches = settings.colors.map(parseHex);
+
+    for (let i = 0; i < total; i++) {
+      let x, y, z, len;
+      do {
+        x = next() * 2 - 1;
+        y = next() * 2 - 1;
+        z = next() * 2 - 1;
+        len = x * x + y * y + z * z;
+      } while (len > 1 || len === 0);
+      const r = Math.cbrt(next());
+      positions.set([x * r, y * r, z * r], i * 3);
+      randoms.set([next(), next(), next(), next()], i * 4);
+      tints.set(swatches[Math.floor(next() * swatches.length)], i * 3);
+    }
+    cloud.count = total;
+    cloud.positions = positions;
+    cloud.randoms = randoms;
+    cloud.colors = tints;
+
+    gl.bindBuffer(gl.ARRAY_BUFFER, positionBuffer);
+    gl.bufferData(gl.ARRAY_BUFFER, positions, gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, randomBuffer);
+    gl.bufferData(gl.ARRAY_BUFFER, randoms, gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, colorBuffer);
+    gl.bufferData(gl.ARRAY_BUFFER, tints, gl.STATIC_DRAW);
+  };
+
+  const rotationOf = () => {
+    const elapsed = state.clock * 1000;
+    const x = settings.rotate ? Math.sin(elapsed * 0.0002) * 0.1 : 0;
+    const y = settings.rotate ? Math.cos(elapsed * 0.0005) * 0.15 : 0;
+    const z = settings.rotate ? state.spin : 0;
+    const [sx, cx, sy, cy, sz, cz] = [Math.sin(x), Math.cos(x), Math.sin(y), Math.cos(y), Math.sin(z), Math.cos(z)];
+    return [
+      cy * cz + sy * sx * sz, cx * sz, -sy * cz + cy * sx * sz,
+      -cy * sz + sy * sx * cz, cx * cz, sy * sz + cy * sx * cz,
+      sy * cx, -sx, cy * cx
+    ];
+  };
+
+  const offsetOf = () => [state.offsetX, state.offsetY, -(1 - easeOut(state.reveal)) * 70];
+
+  const render = () => {
+    const matrix = rotationOf();
+    const [ox, oy, oz] = offsetOf();
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+
+    const u = dots.uniforms;
+    let burstCount = 0;
+    for (let i = bursts.length - 1; i >= 0 && burstCount < MAX_BURSTS; i--) {
+      packedBursts.set([bursts[i].x, bursts[i].y, bursts[i].age / BURST_SECONDS, 1], burstCount * 4);
+      burstCount++;
+    }
+    gl.useProgram(dots.program);
+    gl.bindVertexArray(dotVao);
+    gl.uniformMatrix3fv(u.uRotation, false, matrix);
+    gl.uniform3f(u.uOffset, ox, oy, oz);
+    gl.uniform1f(u.uSpread, settings.spread);
+    gl.uniform1f(u.uTime, state.clock);
+    gl.uniform1f(u.uCamera, settings.camera);
+    gl.uniform1f(u.uAspect, view.width / view.height);
+    gl.uniform2f(u.uView, view.width, view.height);
+    gl.uniform1f(u.uRatio, view.ratio);
+    gl.uniform1f(u.uSize, settings.size);
+    gl.uniform1f(u.uRandomness, settings.randomness);
+    gl.uniform1f(u.uBlur, settings.depthOfField * 14);
+    gl.uniform1f(u.uFocus, settings.camera + 14);
+    gl.uniform1f(u.uGlow, settings.glow);
+    gl.uniform1f(u.uTwinkle, settings.twinkle);
+    gl.uniform1i(u.uShape, settings.shape);
+    gl.uniform1i(u.uDrift, settings.drift);
+    gl.uniform1f(u.uTravel, state.travel);
+    gl.uniform4f(u.uPointer, pointer.sx, pointer.sy, pointer.active, settings.hoverRadius);
+    gl.uniform1i(u.uEffect, settings.hoverEffect);
+    gl.uniform1f(u.uStrength, settings.hoverFactor);
+    gl.uniform4fv(u.uBursts, packedBursts);
+    gl.uniform1i(u.uBurstCount, burstCount);
+    gl.uniform1f(u.uReveal, state.reveal);
+    gl.uniform1f(u.uSoft, settings.soft ? 0.2 : 0);
+    gl.uniform1f(u.uShimmer, 1);
+    gl.uniform1f(u.uOpacity, settings.opacity);
+    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, cloud.count);
+    gl.bindVertexArray(null);
+  };
+
+  const frame = now => {
+    raf = 0;
+    if (!visible || document.hidden) return;
+    const dt = last ? clamp((now - last) / 1000, 0.0005, 0.05) : 1 / 60;
+    last = now;
+    const pace = dt * settings.speed;
+    state.clock += pace;
+    if (settings.rotate) state.spin += pace * 0.6;
+    state.travel += dt * settings.driftSpeed * 0.9;
+
+    const engaged = settings.mouse && pointer.inside;
+    const follow = 1 - Math.exp(-dt / 0.35);
+    const parallax = engaged && settings.hoverEffect === 0 ? settings.hoverFactor : 0;
+    state.offsetX += (-pointer.nx * parallax - state.offsetX) * follow;
+    state.offsetY += (-pointer.ny * parallax - state.offsetY) * follow;
+    pointer.sx += (pointer.x - pointer.sx) * (1 - Math.exp(-dt / 0.06));
+    pointer.sy += (pointer.y - pointer.sy) * (1 - Math.exp(-dt / 0.06));
+    pointer.active += ((engaged ? 1 : 0) - pointer.active) * (1 - Math.exp(-dt / 0.2));
+
+    for (let i = bursts.length - 1; i >= 0; i--) {
+      bursts[i].age += dt;
+      if (bursts[i].age >= BURST_SECONDS) bursts.splice(i, 1);
+    }
+
+    if (state.reveal < 1) state.reveal = Math.min(1, state.reveal + dt / INTRO_SECONDS);
+
+    render();
+    raf = requestAnimationFrame(frame);
+  };
+
+  const wake = () => {
+    if (!raf && visible && !document.hidden) raf = requestAnimationFrame(frame);
+  };
+
+  const resize = () => {
+    const width = Math.max(1, container.clientWidth || window.innerWidth);
+    const height = Math.max(1, container.clientHeight || window.innerHeight);
+    const ratio = Math.min(window.devicePixelRatio || 1, 2);
+    view.width = width;
+    view.height = height;
+    canvas.width = Math.max(1, Math.round(width * ratio));
+    canvas.height = Math.max(1, Math.round(height * ratio));
+    view.ratio = canvas.width / width;
+    render();
+    wake();
+  };
+
+  const locate = event => {
+    const x = event.clientX;
+    const y = event.clientY;
+    const wasInside = pointer.inside;
+    pointer.inside = true;
+    pointer.x = x;
+    pointer.y = window.innerHeight - y;
+    pointer.nx = (x / Math.max(1, window.innerWidth)) * 2 - 1;
+    pointer.ny = -((y / Math.max(1, window.innerHeight)) * 2 - 1);
+    if (pointer.inside && !wasInside) {
+      pointer.sx = pointer.x;
+      pointer.sy = pointer.y;
+    }
+  };
+
+  window.addEventListener('pointermove', event => {
+    locate(event);
+    wake();
+  }, { passive: true });
+
+  window.addEventListener('pointerdown', event => {
+    locate(event);
+    if (!settings.clickBurst) return;
+    bursts.push({ x: pointer.x, y: pointer.y, age: 0 });
+    if (bursts.length > MAX_BURSTS) bursts.shift();
+    wake();
+  }, { passive: true });
+
+  window.addEventListener('resize', resize);
+  document.addEventListener('visibilitychange', () => {
+    last = 0;
+    wake();
+  });
+
+  rebuild();
+  resize();
+})();
+
+  </script>
+
+</body>
+
+</html>

@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vaccination Assistant — MediCare</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --bg-base: #040810;
+      --cyan: #00d2ff;
+      --cyan-bright: #38bdf8;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --border-card: rgba(0, 210, 255, 0.25);
+      --nav-height: 64px;
+    }
+
+    body {
+      background-color: var(--bg-base);
+      color: var(--text-main);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+      background-image: 
+        radial-gradient(circle at 15% 10%, rgba(0, 210, 255, 0.035) 0%, transparent 50%),
+        radial-gradient(circle at 85% 90%, rgba(0, 210, 255, 0.02) 0%, transparent 50%);
+      background-attachment: fixed;
+    }
+
+    /* ════════ TOP NAVBAR ════════ */
+    .top-nav {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      height: var(--nav-height);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 2rem;
+      background: rgba(4, 8, 16, 0.88);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .nav-left {
+      display: flex;
+      align-items: center;
+      gap: 1.25rem;
+    }
+
+    .menu-trigger {
+      background: transparent;
+      border: none;
+      color: var(--text-main);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 6px;
+      border-radius: 8px;
+      transition: all 0.2s;
+    }
+    .menu-trigger:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--cyan);
+    }
+
+    .nav-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-weight: 800;
+      font-size: 1.2rem;
+      color: #fff;
+      text-decoration: none;
+      letter-spacing: -0.02em;
+    }
+    .brand-icon {
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      background: var(--cyan);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--bg-base);
+      font-weight: 900;
+      font-size: 16px;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .nav-link {
+      padding: 0.45rem 0.95rem;
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 0.88rem;
+      font-weight: 500;
+      border-radius: 999px;
+      transition: all 0.2s ease;
+    }
+    .nav-link:hover {
+      color: #fff;
+      background: rgba(255, 255, 255, 0.05);
+    }
+    .nav-link.active {
+      color: #fff;
+      background: rgba(0, 210, 255, 0.15);
+      border: 1px solid rgba(0, 210, 255, 0.3);
+      font-weight: 600;
+    }
+
+    .btn-signin-pill {
+      padding: 0.45rem 1.2rem;
+      border-radius: 999px;
+      background: #fff;
+      color: var(--bg-base);
+      font-size: 0.85rem;
+      font-weight: 700;
+      text-decoration: none;
+      transition: all 0.2s ease;
+      box-shadow: 0 4px 14px rgba(255, 255, 255, 0.15);
+    }
+    .btn-signin-pill:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 20px rgba(0, 210, 255, 0.35);
+      background: var(--cyan);
+      color: #000;
+    }
+
+    /* ════════ SIDEBAR DRAWER ════════ */
+    .sb-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(4px);
+      z-index: 1000;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+    .sb-overlay.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .sidebar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: 290px;
+      background: #070d18;
+      border-right: 1px solid rgba(255, 255, 255, 0.08);
+      z-index: 1001;
+      transform: translateX(-100%);
+      transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      display: flex;
+      flex-direction: column;
+      padding: 1.5rem;
+    }
+    .sidebar.open {
+      transform: translateX(0);
+    }
+
+    .sb-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 2rem;
+    }
+    .sb-close {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 1.5rem;
+      cursor: pointer;
+    }
+
+    .sb-nav {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    .sb-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 0.75rem 1rem;
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-weight: 500;
+      border-radius: 12px;
+      transition: all 0.2s;
+    }
+    .sb-item:hover, .sb-item.active {
+      background: rgba(0, 210, 255, 0.1);
+      color: var(--cyan);
+      border-left: 3px solid var(--cyan);
+    }
+
+    /* ════════ MAIN CONTENT / VACCINATION CARD ════════ */
+    .page-main {
+      flex: 1;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 2.5rem 1rem 4rem;
+    }
+
+    .vax-card {
+      width: min(880px, 94vw);
+      background: #091122;
+      color: #ffffff;
+      border: 1px solid var(--border-card);
+      border-radius: 20px;
+      padding: 26px 28px;
+      box-shadow: 0 16px 50px rgba(0, 0, 0, 0.8), 0 0 25px rgba(0, 210, 255, 0.08);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+    }
+
+    .vax-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .vax-title {
+      font-weight: 800;
+      font-size: 1.15rem;
+      color: var(--cyan);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .vax-badge {
+      font-weight: 500;
+      font-size: 0.82rem;
+      opacity: 0.75;
+      color: var(--text-muted);
+    }
+
+    .icon-btn {
+      border: 1px solid rgba(0, 210, 255, 0.3);
+      background: rgba(0, 210, 255, 0.08);
+      color: var(--cyan);
+      border-radius: 50%;
+      width: 32px;
+      height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .icon-btn:hover {
+      background: var(--cyan);
+      color: #000;
+    }
+
+    .vax-form {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin: 12px 0 16px;
+    }
+
+    .vax-row {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .vax-row input {
+      padding: 0.75rem 0.9rem;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.05);
+      color: #fff;
+      font-size: 0.9rem;
+      font-family: inherit;
+      outline: none;
+      transition: all 0.2s;
+    }
+    .vax-row input:focus {
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 3px rgba(0, 210, 255, 0.15);
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .vax-actions {
+      grid-column: 1/-1;
+      display: flex;
+      gap: 12px;
+      margin-top: 4px;
+    }
+
+    .btn {
+      padding: 9px 22px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      font-family: inherit;
+    }
+    .btn:hover {
+      background: rgba(0, 210, 255, 0.2);
+      border-color: var(--cyan);
+      color: #fff;
+    }
+    .btn.ghost {
+      background: transparent;
+      border-color: rgba(255, 255, 255, 0.15);
+      color: var(--text-muted);
+    }
+    .btn.ghost:hover {
+      background: rgba(255, 255, 255, 0.06);
+      color: #fff;
+    }
+
+    /* Schedule Section Cards */
+    .vax-section {
+      margin: 0.85rem 0;
+      padding: 1rem 1.15rem;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      font-size: 0.86rem;
+      background: rgba(255, 255, 255, 0.02);
+      transition: all 0.2s ease;
+    }
+    .vax-section:hover {
+      transform: translateX(2px);
+    }
+
+    .vax-section.vax-overdue {
+      border: 1px solid rgba(244, 63, 94, 0.35);
+      background: rgba(244, 63, 94, 0.04);
+    }
+    .vax-section.vax-due {
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      background: rgba(245, 158, 11, 0.04);
+    }
+    .vax-section.vax-upcoming {
+      border: 1px solid rgba(0, 210, 255, 0.25);
+      background: rgba(0, 210, 255, 0.03);
+    }
+
+    .vax-section .title {
+      font-weight: 700;
+      margin-bottom: 0.35rem;
+      color: var(--cyan);
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .vax-chip {
+      display: inline-block;
+      padding: 0.2rem 0.65rem;
+      border: 1px dashed rgba(255, 255, 255, 0.3);
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--text-main);
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .vax-note {
+      color: var(--text-muted);
+      font-size: 0.81rem;
+      line-height: 1.45;
+    }
+
+    .category-heading {
+      font-size: 1.1rem;
+      font-weight: 800;
+      color: #fff;
+      margin: 1.5rem 0 0.6rem;
+      letter-spacing: -0.01em;
+    }
+
+    /* Target Cursor Elements */
+    .target-cursor-host {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 0;
+      height: 0;
+      pointer-events: none;
+      z-index: 999999;
+    }
+    .target-cursor-box {
+      position: fixed;
+      top: 0;
+      left: 0;
+      pointer-events: none;
+      will-change: transform, width, height;
+      transform: translate(-50%, -50%);
+    }
+    .target-cursor-corner {
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      border-color: var(--cyan);
+      border-style: solid;
+      pointer-events: none;
+      transition: border-color .15s ease;
+    }
+    .target-cursor-corner.c-0 { top: 0; left: 0; border-width: 2.5px 0 0 2.5px; }
+    .target-cursor-corner.c-1 { top: 0; right: 0; border-width: 2.5px 2.5px 0 0; }
+    .target-cursor-corner.c-2 { bottom: 0; right: 0; border-width: 0 2.5px 2.5px 0; }
+    .target-cursor-corner.c-3 { bottom: 0; left: 0; border-width: 0 0 2.5px 2.5px; }
+    .target-cursor-dot {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 4px;
+      height: 4px;
+      background: var(--cyan);
+      border-radius: 50%;
+      pointer-events: none;
+      transform: translate(-50%, -50%);
+      will-change: transform;
+    }
+    .target-cursor-label {
+      position: fixed;
+      top: 0;
+      left: 0;
+      pointer-events: none;
+      font-size: 10px;
+      font-weight: 700;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      color: #000;
+      background: var(--cyan);
+      padding: 2px 7px;
+      border-radius: 4px;
+      box-shadow: 0 4px 12px rgba(0, 210, 255, 0.4);
+      transform: translate(18px, -14px);
+      white-space: nowrap;
+      opacity: 0;
+      transition: opacity .15s ease;
+    }
+
+    @media(max-width: 768px) {
+      .top-nav { padding: 0 1.25rem; }
+      .nav-links { display: none; }
+      .vax-form { grid-template-columns: 1fr; }
+      .vax-card { padding: 20px 18px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ════════ TOP NAVBAR ════════ -->
+  <nav class="top-nav">
+    <div class="nav-left">
+      <button class="menu-trigger cursor-target" data-cursor-label="Menu" onclick="toggleSidebar()">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="3" y1="12" x2="21" y2="12"></line>
+          <line x1="3" y1="6" x2="21" y2="6"></line>
+          <line x1="3" y1="18" x2="21" y2="18"></line>
+        </svg>
+      </button>
+      <a href="welcome.html" class="nav-brand cursor-target" data-cursor-label="Home">
+        <div class="brand-icon">+</div>
+        MediCare
+      </a>
+    </div>
+
+    <div class="nav-links">
+      <a href="ai-doctor.html" class="nav-link cursor-target" data-cursor-label="AI Doctor">AI Doctor</a>
+      <a href="ai-chat.html" class="nav-link cursor-target" data-cursor-label="AI Chat">AI Chat</a>
+      <a href="cough-prediction.html" class="nav-link cursor-target" data-cursor-label="Cough DSP">Cough Analysis</a>
+      <a href="doctor-options.html" class="nav-link cursor-target" data-cursor-label="Book Doctor">Book Doctor</a>
+      <a href="hospital.html" class="nav-link cursor-target" data-cursor-label="Hospitals">Hospitals</a>
+      <a href="health-dashboard.html" class="nav-link cursor-target" data-cursor-label="Dashboard">Dashboard</a>
+      <a href="vaccination.html" class="nav-link active cursor-target" data-cursor-label="Vaccines">Vaccination</a>
+    </div>
+
+    <a href="login.html" class="btn-signin-pill cursor-target" data-cursor-label="Account">Sign In</a>
+  </nav>
+
+  <!-- ════════ SIDEBAR DRAWER ════════ -->
+  <div class="sb-overlay" id="sbOverlay" onclick="toggleSidebar()"></div>
+  <aside class="sidebar" id="sidebar">
+    <div class="sb-head">
+      <a href="welcome.html" class="nav-brand">
+        <div class="brand-icon">+</div>
+        MediCare
+      </a>
+      <button class="sb-close cursor-target" onclick="toggleSidebar()">&times;</button>
+    </div>
+    <nav class="sb-nav">
+      <a href="welcome.html" class="sb-item cursor-target"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>Home</a>
+      <a href="ai-doctor.html" class="sb-item cursor-target"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>AI Doctor</a>
+      <a href="ai-chat.html" class="sb-item cursor-target"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>AI Chat</a>
+      <a href="cough-prediction.html" class="sb-item cursor-target"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/><path d="M19 10v2a7 7 0 01-14 0v-2"/></svg>Cough Analysis</a>
+      <a href="doctor-options.html" class="sb-item cursor-target"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>Book Doctor</a>
+      <a href="hospital.html" class="sb-item cursor-target"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0118 0z"/><path d="M12 7v6M9 10h6"/></svg>Hospitals</a>
+      <a href="health-dashboard.html" class="sb-item cursor-target"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>Dashboard</a>
+      <a href="vaccination.html" class="sb-item active cursor-target"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19.69 14a6.9 6.9 0 00.31-2V5l-8-3-8 3v7c0 5.55 3.84 10.74 8 12 1.42-.45 2.76-1.15 3.96-2.05"/></svg>Vaccination</a>
+    </nav>
+  </aside>
+
+  <!-- ════════ PAGE MAIN CONTAINER ════════ -->
+  <main class="page-main">
+    <div class="vax-card">
+      <div class="vax-head">
+        <div class="vax-title">
+          Vaccination Assistant <span class="vax-badge">Not medical advice</span>
+        </div>
+        <button type="button" class="icon-btn cursor-target" data-cursor-label="Top" onclick="window.scrollTo({top:0,behavior:'smooth'})">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="18 15 12 9 6 15"></polyline></svg>
+        </button>
+      </div>
+
+      <form id="vax-form" class="vax-form">
+        <div class="vax-row">
+          <label>Name</label>
+          <input id="vax-name" type="text" placeholder="Your name" required />
+        </div>
+        <div class="vax-row">
+          <label>Date of birth</label>
+          <input id="vax-dob" type="date" required />
+        </div>
+        <div class="vax-actions">
+          <button type="submit" class="btn cursor-target" data-cursor-label="Generate">Generate schedule</button>
+          <button id="vax-clear" type="button" class="btn ghost cursor-target" data-cursor-label="Clear">Clear</button>
+        </div>
+      </form>
+
+      <div id="vax-schedule"></div>
+    </div>
+  </main>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      const form = document.getElementById('vax-form');
+      const nm = document.getElementById('vax-name');
+      const dob = document.getElementById('vax-dob');
+      const clearBtn = document.getElementById('vax-clear');
+      const schedEl = document.getElementById('vax-schedule');
+
+      // Accepts 2006-03-16, 16-03-2006, 16/03/2006
+      function parseDOB(str) {
+        if (!str) return null;
+        const s = String(str).trim();
+        let m;
+        if ((m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/))) {          // ISO
+          return new Date(`${m[1]}-${m[2]}-${m[3]}T00:00:00`);
+        }
+        if ((m = s.match(/^(\d{2})[-/](\d{2})[-/](\d{4})$/))) {    // DD-MM-YYYY or DD/MM/YYYY
+          return new Date(`${m[3]}-${m[2]}-${m[1]}T00:00:00`);
+        }
+        const d = new Date(s);
+        return isNaN(d) ? null : d;
+      }
+
+      function fmt(d) {
+        try { return new Date(d).toLocaleDateString(); } catch { return String(d); }
+      }
+
+      // Simplified, generic schedule (WHO/CDC-like)
+      const VAX = [
+        { name: "HepB (birth)", atM: 0, note: "Birth dose where recommended" },
+        { name: "BCG (where recommended)", atM: 0, optional: true },
+        { name: "DTP/DTaP + Hib + IPV/OPV (1st series)", atM: 2, note: "Typically 6–10–14 weeks schedule" },
+        { name: "PCV (pneumococcal) series", atM: 2 },
+        { name: "Rotavirus series (max age applies)", atM: 2, note: "Age-limited start; ask clinician" },
+        { name: "MMR / Measles", atM: 9 },
+        { name: "Varicella", atM: 12, optional: true },
+        { name: "HepA (where recommended)", atM: 12, optional: true },
+        { name: "DTaP/IPV booster", atM: 48 },
+        { name: "Tdap (preteen/teen booster)", atM: 120 },
+        { name: "HPV (2-dose if started 9–14y)", atM: 132, note: "Best before sexual debut" },
+        { name: "Meningococcal (per programme)", atM: 132, optional: true },
+        { name: "Influenza (annual)", atM: 156, repeatY: 1, floating: true, note: "Annual, before flu season" },
+        { name: "COVID-19 (per current programme)", atM: 156, floating: true },
+        { name: "Td/Tdap booster (every 10y)", atM: 240, repeatY: 10, floating: true }
+      ];
+
+      function buildScheduleFromDate(dobDate) {
+        const now = new Date();
+        const addMonths = (d, m) => { const x = new Date(d); x.setMonth(x.getMonth() + m); return x; };
+        const diffDays = (a, b) => Math.round((a - b) / (24 * 3600 * 1000));
+
+        const rows = [];
+        for (const v of VAX) {
+          const firstDue = addMonths(dobDate, v.atM);
+          if (!v.repeatY) {
+            rows.push({ name: v.name, due: firstDue, note: v.note || "", optional: !!v.optional, floating: !!v.floating });
+          } else {
+            let k = 0, next = new Date(firstDue);
+            while (next < addMonths(now, 120)) {
+              rows.push({ name: v.name, due: new Date(next), note: v.note || "", optional: !!v.optional, floating: !!v.floating });
+              k++; next = addMonths(firstDue, k * 12 * v.repeatY);
+            }
+          }
+        }
+
+        return rows.map(r => {
+          const delta = diffDays(now, r.due);
+          let status = "upcoming", badge = "vax-upcoming", when = `in ${Math.max(0, -delta)} days`;
+          if (delta >= 0 && delta <= 60) { status = "due"; badge = "vax-due"; when = `due now (window ~60d)`; }
+          if (delta > 60) { status = "overdue"; badge = "vax-overdue"; when = `overdue by ${delta - 60} days`; }
+          return { ...r, status, badge, when };
+        }).sort((a, b) => a.due - b.due);
+      }
+
+      function renderSchedule(name, dobDate, sexVal) {
+        const rows = buildScheduleFromDate(dobDate);
+
+        const head = `
+        <div class="vax-section">
+          <div class="title">Schedule for ${name}
+            <span class="vax-chip">${fmt(dobDate)} (DOB)</span>
+            ${sexVal ? `<span class="vax-chip">${sexVal}</span>` : ""}
+          </div>
+          <div class="vax-note">Generic guidance only. Follow your local programme / clinician.</div>
+        </div>`;
+
+        const groups = { overdue: [], due: [], upcoming: [] };
+        rows.forEach(r => groups[r.status].push(r));
+
+        function list(title, key) {
+          const items = groups[key].slice(0, 50).map(r => `
+          <div class="vax-section ${r.badge}">
+            <div class="title">${r.name} — <span class="vax-chip">${fmt(r.due)}</span> <span class="vax-chip">${r.when}</span> ${r.optional ? `<span class="vax-chip">programme-dependent</span>` : ""}</div>
+            ${r.note ? `<div class="vax-note">${r.note}</div>` : ""}
+          </div>`).join("");
+          return `<div>${items || `<div class="vax-note">None</div>`}</div>`;
+        }
+
+        let out = head;
+        if (groups.overdue.length > 0) {
+          out += `<div class="category-heading">Overdue</div>${list("Overdue", "overdue")}`;
+        }
+        if (groups.due.length > 0) {
+          out += `<div class="category-heading">Due now</div>${list("Due", "due")}`;
+        }
+        if (groups.upcoming.length > 0) {
+          out += `<div class="category-heading">Upcoming</div>${list("Upcoming", "upcoming")}`;
+        }
+
+        schedEl.innerHTML = out;
+      }
+
+      // Restore saved data or default to madhu (as in user screenshot)
+      try {
+        const s = JSON.parse(localStorage.getItem('vax_user') || '{}');
+        if (s.name) nm.value = s.name;
+        if (s.dob) dob.value = s.dob;
+        if (s.name && s.dob) {
+          const dobDate = parseDOB(s.dob);
+          if (dobDate) renderSchedule(s.name, dobDate, s.sex || "");
+        } else {
+          // Default initial demo matching screenshot
+          nm.value = "madhu";
+          dob.value = "2006-03-16";
+          const dobDate = parseDOB("2006-03-16");
+          renderSchedule("madhu", dobDate, "");
+        }
+      } catch {
+        nm.value = "madhu";
+        dob.value = "2006-03-16";
+        const dobDate = parseDOB("2006-03-16");
+        renderSchedule("madhu", dobDate, "");
+      }
+
+      // Form submit handler
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = nm.value.trim() || "you";
+        const dobDate = parseDOB(dob.value);
+
+        if (!dobDate) {
+          schedEl.innerHTML = `
+          <div class="vax-section vax-overdue">
+            Please enter a valid date of birth (YYYY-MM-DD or DD-MM-YYYY).
+          </div>`;
+          return;
+        }
+
+        localStorage.setItem('vax_user', JSON.stringify({
+          name, dob: dob.value, sex: ""
+        }));
+        renderSchedule(name, dobDate, "");
+      });
+
+      // Clear handler
+      clearBtn.addEventListener('click', () => {
+        nm.value = "";
+        dob.value = "";
+        schedEl.innerHTML = "";
+        localStorage.removeItem('vax_user');
+      });
+    });
+
+    // Toggle Sidebar
+    function toggleSidebar() {
+      const sb = document.getElementById('sidebar');
+      const overlay = document.getElementById('sbOverlay');
+      sb.classList.toggle('open');
+      overlay.classList.toggle('open');
+    }
+
+    // ════════ TARGET CURSOR IMPLEMENTATION ════════
+    (function initTargetCursor() {
+      if (window.matchMedia('(hover: none)').matches) return;
+
+      const host = document.createElement('div');
+      host.className = 'target-cursor-host';
+      host.innerHTML = `
+        <div class="target-cursor-box" id="cursorBox">
+          <div class="target-cursor-corner c-0"></div>
+          <div class="target-cursor-corner c-1"></div>
+          <div class="target-cursor-corner c-2"></div>
+          <div class="target-cursor-corner c-3"></div>
+        </div>
+        <div class="target-cursor-dot" id="cursorDot"></div>
+        <div class="target-cursor-label" id="cursorLabel"></div>
+      `;
+      document.body.appendChild(host);
+
+      const box = document.getElementById('cursorBox');
+      const dot = document.getElementById('cursorDot');
+      const label = document.getElementById('cursorLabel');
+
+      let mouseX = window.innerWidth / 2, mouseY = window.innerHeight / 2;
+      let boxX = mouseX, boxY = mouseY;
+      let boxW = 32, boxH = 32;
+      let target = null;
+      let spinAngle = 0;
+
+      window.addEventListener('mousemove', e => {
+        mouseX = e.clientX;
+        mouseY = e.clientY;
+        target = e.target.closest('.cursor-target, .nav-link, .sb-item, button, a, input');
+      });
+
+      function loop() {
+        if (target) {
+          const rect = target.getBoundingClientRect();
+          const padding = 6;
+          const goalW = rect.width + padding * 2;
+          const goalH = rect.height + padding * 2;
+          const goalX = rect.left + rect.width / 2;
+          const goalY = rect.top + rect.height / 2;
+
+          boxX += (goalX - boxX) * 0.22;
+          boxY += (goalY - boxY) * 0.22;
+          boxW += (goalW - boxW) * 0.22;
+          boxH += (goalH - boxH) * 0.22;
+          spinAngle += (0 - spinAngle) * 0.15;
+
+          const lbl = target.getAttribute('data-cursor-label') || (target.tagName === 'A' ? 'Open' : target.tagName === 'BUTTON' ? 'Click' : target.tagName === 'INPUT' ? 'Type' : '');
+          if (lbl) {
+            label.textContent = lbl;
+            label.style.opacity = '1';
+            label.style.transform = `translate(${boxX + boxW / 2 + 6}px, ${boxY - 14}px)`;
+          } else {
+            label.style.opacity = '0';
+          }
+        } else {
+          boxX += (mouseX - boxX) * 0.28;
+          boxY += (mouseY - boxY) * 0.28;
+          boxW += (30 - boxW) * 0.2;
+          boxH += (30 - boxH) * 0.2;
+          spinAngle = (spinAngle + 1.2) % 360;
+          label.style.opacity = '0';
+        }
+
+        box.style.transform = `translate(${boxX}px, ${boxY}px) translate(-50%, -50%) rotate(${spinAngle}deg)`;
+        box.style.width = `${boxW}px`;
+        box.style.height = `${boxH}px`;
+
+        dot.style.transform = `translate(${mouseX}px, ${mouseY}px) translate(-50%, -50%)`;
+
+        requestAnimationFrame(loop);
+      }
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>

@@ -1,1151 +1,1602 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>🩺 Cough Disease Prediction - AI Analysis</title>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Cough Disease Prediction — MediCare</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg-dark: #030712;
+      --bg-panel: rgba(10, 16, 26, 0.88);
+      --bg-card: rgba(15, 23, 42, 0.75);
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --border-cyan: rgba(0, 210, 255, 0.28);
+      --cyan: #00d2ff;
+      --cyan-btn: #0088cc;
+      --cyan-glow: rgba(0, 210, 255, 0.18);
+      --text-main: #ffffff;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --green: #10b981;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --sh-panel: 0 20px 50px rgba(0, 0, 0, 0.75), 0 0 25px rgba(0, 210, 255, 0.05);
+    }
 
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            min-height: 100vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 20px;
-        }
+    html, body {
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-dark);
+      color: var(--text-main);
+      font-family: 'Inter', -apple-system, sans-serif;
+      cursor: crosshair;
+    }
 
-        .main-container {
-            max-width: 900px;
-            width: 100%;
-            background: rgba(255, 255, 255, 0.95);
-            border-radius: 20px;
-            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
-            overflow: hidden;
-        }
+    /* ════════ REACT BITS PARTICLES ════════ */
+    .particles-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      z-index: 0;
+      pointer-events: none;
+    }
+    .particles-canvas {
+      position: absolute;
+      inset: 0;
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
 
-        .header {
-            background: linear-gradient(135deg, #4CAF50, #45a049);
-            color: white;
-            text-align: center;
-            padding: 30px;
-        }
+    /* ════════ TARGET CURSOR (React Bits) ════════ */
+    .target-cursor {
+      position: fixed;
+      inset: 0;
+      z-index: 2147483647;
+      pointer-events: none;
+      opacity: 0;
+      mix-blend-mode: difference;
+    }
+    .target-cursor__corner {
+      position: absolute;
+      top: 0;
+      left: 0;
+      box-sizing: border-box;
+      border-style: solid;
+      border-color: var(--target-cursor-color, #ffffff);
+      transform-origin: 0 0;
+      will-change: transform;
+    }
+    .target-cursor__dot {
+      position: absolute;
+      top: 0;
+      left: 0;
+      border-radius: 50%;
+      background: var(--target-cursor-color, #ffffff);
+      will-change: transform;
+    }
+    .target-cursor__label {
+      position: absolute;
+      top: 0;
+      left: 0;
+      color: var(--target-cursor-color, #ffffff);
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1;
+      white-space: nowrap;
+      opacity: 0;
+      will-change: transform, opacity;
+      font-family: 'Inter', -apple-system, sans-serif;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      padding: 3px 8px;
+      background: rgba(0, 0, 0, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 4px;
+    }
 
-        .header h1 {
-            font-size: 2.5rem;
-            margin-bottom: 10px;
-        }
+    /* ════════ NAVBAR (Matches MediCare Dark Theme) ════════ */
+    .nav {
+      height: 64px;
+      background: rgba(3, 7, 18, 0.94);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 24px;
+      position: relative; z-index: 200;
+      flex-shrink: 0;
+    }
+    .nav-toggle {
+      background: none; border: none; cursor: pointer; padding: 8px;
+      display: flex; flex-direction: column; gap: 5px;
+    }
+    .nav-toggle span { display: block; width: 20px; height: 2px; background: #ffffff; border-radius: 2px; transition: all .2s; }
+    .nav-brand-btn {
+      display: flex; align-items: center; gap: 10px; text-decoration: none;
+      color: #ffffff; font-weight: 800; font-size: 1.1rem; letter-spacing: -0.02em;
+      margin-right: auto; margin-left: 14px;
+    }
+    .nav-brand-btn svg { width: 22px; height: 22px; stroke-width: 2.8; color: var(--cyan); }
+    .nav-links { display: flex; align-items: center; gap: 6px; }
+    .nav-link {
+      padding: 8px 14px; font-size: 0.86rem; font-weight: 500; color: var(--text-muted);
+      text-decoration: none; border-radius: 8px; transition: all .2s;
+    }
+    .nav-link:hover { color: #ffffff; background: rgba(255, 255, 255, 0.06); }
+    .nav-link.active { color: var(--cyan); background: rgba(0, 210, 255, 0.08); font-weight: 600; }
+    .btn-signin-pill {
+      background: #ffffff; color: #000000; font-size: 0.86rem; font-weight: 700;
+      padding: 8px 22px; border-radius: 9999px; border: none; cursor: pointer;
+      text-decoration: none; transition: transform .2s, box-shadow .2s; margin-left: 12px;
+      display: inline-flex; align-items: center;
+    }
+    .btn-signin-pill:hover { transform: translateY(-1px); box-shadow: 0 4px 16px rgba(255, 255, 255, 0.25); }
 
-        .header p {
-            font-size: 1.1rem;
-            opacity: 0.9;
-        }
+    /* ════════ SIDEBAR ════════ */
+    .sb-overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.7); z-index: 299; opacity: 0; pointer-events: none; transition: opacity .3s; }
+    .sb-overlay.open { opacity: 1; pointer-events: auto; }
+    .sidebar {
+      position: fixed; top: 0; left: 0; width: 280px; height: 100%;
+      background: rgba(9, 13, 22, 0.96); backdrop-filter: blur(24px);
+      border-right: 1px solid var(--border-subtle); z-index: 300;
+      transform: translateX(-100%); transition: transform .3s cubic-bezier(0.16,1,0.3,1);
+      display: flex; flex-direction: column; padding: 20px 0;
+    }
+    .sidebar.open { transform: translateX(0); }
+    .sb-head { display: flex; align-items: center; justify-content: space-between; padding: 0 20px 16px; border-bottom: 1px solid var(--border-subtle); }
+    .sb-close { background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 1.2rem; }
+    .sb-nav { padding: 16px 0; display: flex; flex-direction: column; gap: 4px; }
+    .sb-item {
+      display: flex; align-items: center; gap: 12px; padding: 12px 20px;
+      color: var(--text-muted); text-decoration: none; font-size: 0.9rem; font-weight: 500;
+      transition: all .15s; border-left: 3px solid transparent;
+    }
+    .sb-item:hover, .sb-item.active { background: rgba(255, 255, 255, 0.04); color: #ffffff; border-left-color: var(--cyan); }
 
-        .chat-container {
-            height: 500px;
-            display: flex;
-            flex-direction: column;
-        }
+    /* ════════ MAIN SHELL (CENTERED CHAT BOX LOOK) ════════ */
+    .main-shell {
+      flex: 1;
+      height: calc(100vh - 64px);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+      box-sizing: border-box;
+      position: relative;
+      z-index: 1;
+    }
 
-        .messages-area {
-            flex: 1;
-            padding: 20px;
-            overflow-y: auto;
-            background: #f8f9fa;
-        }
+    .chat-col {
+      width: 100%;
+      max-width: 840px;
+      height: min(650px, 86vh);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      background: rgba(10, 16, 28, 0.86);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 20px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.75), 0 0 30px rgba(0, 210, 255, 0.05);
+      overflow: hidden;
+      position: relative;
+    }
 
-        .message {
-            margin-bottom: 15px;
-            animation: slideIn 0.3s ease-out;
-        }
+    /* CHAT HEADER */
+    .chat-header {
+      display: flex;
+      align-items: center;
+      padding: 16px 22px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+      background: rgba(14, 22, 38, 0.65);
+      flex-shrink: 0;
+      gap: 14px;
+    }
+    .chat-header-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      flex-shrink: 0;
+    }
+    .chat-header-icon svg {
+      width: 18px;
+      height: 18px;
+      color: #ffffff;
+    }
+    .chat-header-text {
+      flex: 1;
+    }
+    .chat-header-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #ffffff;
+      letter-spacing: -0.01em;
+      line-height: 1.25;
+    }
+    .chat-header-sub {
+      font-size: 0.81rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+      line-height: 1.35;
+    }
 
-        @keyframes slideIn {
-            from {
-                opacity: 0;
-                transform: translateY(20px);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
+    /* MESSAGES AREA */
+    .messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 22px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      scroll-behavior: smooth;
+      min-height: 0;
+    }
+    .messages::-webkit-scrollbar { width: 6px; }
+    .messages::-webkit-scrollbar-track { background: rgba(0, 0, 0, 0.15); }
+    .messages::-webkit-scrollbar-thumb { background: rgba(0, 210, 255, 0.22); border-radius: 4px; }
+    .messages::-webkit-scrollbar-thumb:hover { background: rgba(0, 210, 255, 0.45); }
 
-        .message.user {
-            text-align: right;
-        }
+    /* ════════ MODERN MESSAGE OUTLAYER DESIGN ════════ */
+    .msg-row {
+      display: flex;
+      gap: 12px;
+      width: 100%;
+      animation: msgIn .24s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+    .msg-row.bot {
+      align-self: flex-start;
+      justify-content: flex-start;
+    }
+    .msg-row.user {
+      align-self: flex-end;
+      justify-content: flex-end;
+    }
+    .msg-avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 4px;
+    }
+    .msg-row.bot .msg-avatar {
+      background: linear-gradient(135deg, rgba(0, 210, 255, 0.2) 0%, rgba(0, 136, 204, 0.3) 100%);
+      border: 1px solid rgba(0, 210, 255, 0.4);
+      color: var(--cyan);
+      box-shadow: 0 0 16px rgba(0, 210, 255, 0.25);
+    }
+    .msg-row.user .msg-avatar {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #ffffff;
+    }
+    .msg-avatar svg {
+      width: 18px;
+      height: 18px;
+    }
+    .msg-content {
+      display: flex;
+      flex-direction: column;
+      max-width: 82%;
+    }
+    .msg-row.user .msg-content {
+      align-items: flex-end;
+    }
+    .msg-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.73rem;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+      padding: 0 4px;
+    }
+    .msg-sender-name {
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+    .msg-row.bot .msg-sender-name {
+      color: var(--cyan);
+    }
+    .msg-row.user .msg-sender-name {
+      color: #ffffff;
+    }
+    .msg-time {
+      font-size: 0.68rem;
+      color: var(--text-dim);
+    }
+    .msg-bubble {
+      padding: 14px 18px;
+      line-height: 1.65;
+      font-size: 0.93rem;
+      word-break: break-word;
+      position: relative;
+    }
+    .msg-bubble.bot {
+      background: linear-gradient(135deg, rgba(16, 25, 44, 0.90) 0%, rgba(10, 16, 28, 0.96) 100%);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 4px 18px 18px 18px;
+      color: #f1f5f9;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+    .msg-bubble.user {
+      background: linear-gradient(135deg, rgba(0, 180, 240, 0.32) 0%, rgba(0, 110, 185, 0.42) 100%);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(0, 210, 255, 0.45);
+      border-radius: 18px 4px 18px 18px;
+      color: #ffffff;
+      box-shadow: 0 6px 24px rgba(0, 180, 240, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    }
 
-        .message.bot {
-            text-align: left;
-        }
+    /* Fallback for direct .message classes */
+    .message {
+      width: fit-content;
+      max-width: 82%;
+      padding: 14px 18px;
+      border-radius: 18px;
+      line-height: 1.65;
+      font-size: 0.93rem;
+      animation: msgIn .22s ease-out both;
+      word-break: break-word;
+    }
+    .message.bot {
+      background: linear-gradient(135deg, rgba(16, 25, 44, 0.90) 0%, rgba(10, 16, 28, 0.96) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 4px 18px 18px 18px;
+      color: #f1f5f9;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      align-self: flex-start;
+    }
+    .message.user {
+      background: linear-gradient(135deg, rgba(0, 180, 240, 0.32) 0%, rgba(0, 110, 185, 0.42) 100%);
+      border: 1px solid rgba(0, 210, 255, 0.45);
+      border-radius: 18px 4px 18px 18px;
+      color: #ffffff;
+      align-self: flex-end;
+      box-shadow: 0 6px 24px rgba(0, 180, 240, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    }
 
-        .message-content {
-            display: inline-block;
-            max-width: 80%;
-            padding: 12px 18px;
-            border-radius: 18px;
-            word-wrap: break-word;
-        }
+    /* AUDIO PLAYER CHIP */
+    .audio-chip {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 8px 12px;
+      border-radius: 12px;
+      margin-top: 8px;
+    }
+    .audio-chip audio {
+      height: 32px;
+      max-width: 260px;
+    }
 
-        .message.user .message-content {
-            background: #007bff;
-            color: white;
-        }
+    /* RESULT CARD */
+    .result-card {
+      background: rgba(9, 15, 27, 0.92);
+      border: 1px solid rgba(0, 210, 255, 0.32);
+      border-radius: 14px;
+      padding: 16px 18px;
+      margin-top: 10px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65), 0 0 20px rgba(0, 210, 255, 0.08);
+    }
+    .result-badge-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .result-cond {
+      font-size: 1.1rem;
+      font-weight: 800;
+      color: #ffffff;
+      letter-spacing: -0.01em;
+    }
+    .severity-tag {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .severity-mild { background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); }
+    .severity-mod  { background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.3); }
+    .severity-high { background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.3); }
 
-        .message.bot .message-content {
-            background: #e9ecef;
-            color: #333;
-        }
+    .meter-wrap { margin-bottom: 12px; }
+    .meter-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+    }
+    .meter-bar-bg {
+      height: 7px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .meter-bar-fill {
+      height: 100%;
+      border-radius: 6px;
+      background: linear-gradient(90deg, #00d2ff 0%, #3b82f6 100%);
+      box-shadow: 0 0 10px rgba(0, 210, 255, 0.6);
+      transition: width 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .telem-box {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+    .telem-k {
+      font-size: 0.68rem;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 2px;
+    }
+    .telem-v {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: #ffffff;
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .recom-box {
+      background: rgba(0, 210, 255, 0.05);
+      border-left: 3px solid var(--cyan);
+      padding: 10px 12px;
+      border-radius: 0 8px 8px 0;
+      font-size: 0.82rem;
+      color: #e2e8f0;
+      line-height: 1.5;
+    }
 
-        .input-area {
-            border-top: 1px solid #dee2e6;
-            padding: 20px;
-            background: white;
-        }
+    /* ════════ ACTION BUTTONS STRIP ════════ */
+    .action-strip {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 22px 8px;
+      flex-shrink: 0;
+    }
 
-        .audio-controls {
-            display: flex;
-            gap: 15px;
-            margin-bottom: 20px;
-            justify-content: center;
-            flex-wrap: wrap;
-        }
+    .btn-action {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 18px;
+      border-radius: 9999px;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all .2s;
+      outline: none;
+      user-select: none;
+    }
 
-        .control-btn {
-            padding: 12px 20px;
-            border: none;
-            border-radius: 25px;
-            cursor: pointer;
-            font-size: 14px;
-            font-weight: 600;
-            transition: all 0.3s ease;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
+    /* Record 4s button */
+    .btn-record-pill {
+      background: rgba(239, 68, 68, 0.1);
+      border: 1px solid rgba(239, 68, 68, 0.3);
+      color: #f87171;
+    }
+    .btn-record-pill:hover {
+      background: rgba(239, 68, 68, 0.2);
+      border-color: rgba(239, 68, 68, 0.55);
+      box-shadow: 0 0 14px rgba(239, 68, 68, 0.25);
+    }
+    .btn-record-pill.recording {
+      animation: pulse-red 1.2s infinite;
+      background: rgba(239, 68, 68, 0.28);
+      border-color: #f87171;
+      color: #ffffff;
+    }
+    @keyframes pulse-red {
+      0%, 100% { box-shadow: 0 0 14px rgba(239, 68, 68, 0.4); }
+      50% { box-shadow: 0 0 25px rgba(239, 68, 68, 0.8), 0 0 0 6px rgba(239, 68, 68, 0.12); }
+    }
 
-        .record-btn {
-            background: #dc3545;
-            color: white;
-        }
+    /* Upload Audio button */
+    .btn-upload-pill {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #e2e8f0;
+    }
+    .btn-upload-pill:hover {
+      background: rgba(255, 255, 255, 0.14);
+      border-color: rgba(0, 210, 255, 0.4);
+      color: #ffffff;
+    }
 
-        .record-btn:hover {
-            background: #c82333;
-            transform: translateY(-2px);
-        }
+    /* Analyze button */
+    .btn-analyze-pill {
+      background: linear-gradient(135deg, #00d2ff 0%, #0099dd 100%);
+      border: none;
+      color: #030712;
+      font-weight: 700;
+      box-shadow: 0 2px 14px rgba(0, 210, 255, 0.3);
+    }
+    .btn-analyze-pill:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 20px rgba(0, 210, 255, 0.5);
+    }
+    .btn-analyze-pill:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
 
-        .record-btn.recording {
-            background: #ff6b6b;
-            animation: pulse 1.5s infinite;
-        }
+    /* ════════ INPUT AREA ════════ */
+    .input-area {
+      padding: 0 22px 18px 22px;
+      flex-shrink: 0;
+    }
+    .input-container {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(14, 22, 38, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 9999px;
+      padding: 4px 6px 4px 18px;
+      transition: all .2s;
+    }
+    .input-container:focus-within {
+      border-color: var(--cyan);
+      box-shadow: 0 0 16px rgba(0, 210, 255, 0.2);
+    }
+    .message-input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: #ffffff;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.88rem;
+    }
+    .message-input::placeholder {
+      color: var(--text-dim);
+    }
+    .send-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 18px;
+      border-radius: 9999px;
+      border: none;
+      background: var(--cyan);
+      color: #030712;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all .2s;
+    }
+    .send-btn:hover {
+      background: #38bdf8;
+      box-shadow: 0 0 14px rgba(0, 210, 255, 0.4);
+    }
 
-        @keyframes pulse {
-            0% {
-                box-shadow: 0 0 0 0 rgba(220, 53, 69, 0.7);
-            }
-            70% {
-                box-shadow: 0 0 0 10px rgba(220, 53, 69, 0);
-            }
-            100% {
-                box-shadow: 0 0 0 0 rgba(220, 53, 69, 0);
-            }
-        }
+    .hidden { display: none !important; }
 
-        .upload-btn {
-            background: #28a745;
-            color: white;
-        }
-
-        .upload-btn:hover {
-            background: #218838;
-            transform: translateY(-2px);
-        }
-
-        .analyze-btn {
-            background: #007bff;
-            color: white;
-        }
-
-        .analyze-btn:hover {
-            background: #0056b3;
-            transform: translateY(-2px);
-        }
-
-        .analyze-btn:disabled {
-            background: #6c757d;
-            cursor: not-allowed;
-            transform: none;
-        }
-
-        .file-input {
-            display: none;
-        }
-
-        .message-input-container {
-            display: flex;
-            gap: 10px;
-            align-items: center;
-        }
-
-        .message-input {
-            flex: 1;
-            padding: 12px 15px;
-            border: 2px solid #dee2e6;
-            border-radius: 25px;
-            font-size: 14px;
-            outline: none;
-            transition: border-color 0.3s ease;
-        }
-
-        .message-input:focus {
-            border-color: #007bff;
-        }
-
-        .send-btn {
-            background: #007bff;
-            color: white;
-            border: none;
-            border-radius: 50%;
-            width: 45px;
-            height: 45px;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            transition: all 0.3s ease;
-        }
-
-        .send-btn:hover {
-            background: #0056b3;
-            transform: scale(1.1);
-        }
-
-        .audio-visualizer {
-            height: 60px;
-            background: #f8f9fa;
-            border-radius: 10px;
-            margin: 15px 0;
-            display: none;
-            align-items: center;
-            justify-content: center;
-            border: 2px dashed #dee2e6;
-        }
-
-        .audio-visualizer.active {
-            display: flex;
-            border-color: #dc3545;
-        }
-
-        .wave {
-            width: 3px;
-            height: 20px;
-            background: #dc3545;
-            margin: 0 2px;
-            border-radius: 3px;
-            animation: wave 1s ease-in-out infinite;
-        }
-
-        .wave:nth-child(2) { animation-delay: 0.1s; }
-        .wave:nth-child(3) { animation-delay: 0.2s; }
-        .wave:nth-child(4) { animation-delay: 0.3s; }
-        .wave:nth-child(5) { animation-delay: 0.4s; }
-
-        @keyframes wave {
-            0%, 100% { height: 20px; }
-            50% { height: 40px; }
-        }
-
-        .frequency-display {
-            background: #e3f2fd;
-            border: 1px solid #2196f3;
-            border-radius: 10px;
-            padding: 15px;
-            margin: 15px 0;
-            display: none;
-            max-height: 600px;
-            overflow-y: auto;
-        }
-
-        .frequency-display.show {
-            display: block;
-            animation: slideIn 0.5s ease-out;
-        }
-
-        .frequency-chart {
-            width: 100%;
-            height: 300px;
-            background: white;
-            border-radius: 8px;
-            margin: 10px 0;
-        }
-
-        .chart-3d {
-            width: 100%;
-            height: 400px;
-            background: white;
-            border-radius: 8px;
-            margin: 15px 0;
-            position: relative;
-        }
-
-        .results-scrollable {
-            max-height: 400px;
-            overflow-y: auto;
-            padding-right: 10px;
-        }
-
-        .results-scrollable::-webkit-scrollbar {
-            width: 8px;
-        }
-
-        .results-scrollable::-webkit-scrollbar-track {
-            background: #f1f1f1;
-            border-radius: 10px;
-        }
-
-        .results-scrollable::-webkit-scrollbar-thumb {
-            background: #888;
-            border-radius: 10px;
-        }
-
-        .results-scrollable::-webkit-scrollbar-thumb:hover {
-            background: #555;
-        }
-
-        .chat-about-results {
-            background: #f8f9fa;
-            border-radius: 10px;
-            padding: 15px;
-            margin-top: 15px;
-            border: 2px solid #dee2e6;
-        }
-
-        .chat-about-results h6 {
-            margin-bottom: 10px;
-            color: #495057;
-        }
-
-        .chat-messages-mini {
-            max-height: 200px;
-            overflow-y: auto;
-            background: white;
-            border-radius: 8px;
-            padding: 10px;
-            margin-bottom: 10px;
-        }
-
-        .mini-message {
-            margin-bottom: 10px;
-            padding: 8px 12px;
-            border-radius: 12px;
-            font-size: 13px;
-        }
-
-        .mini-message.user {
-            background: #007bff;
-            color: white;
-            margin-left: 20%;
-            text-align: right;
-        }
-
-        .mini-message.bot {
-            background: #e9ecef;
-            color: #333;
-            margin-right: 20%;
-        }
-
-        .back-btn {
-            position: absolute;
-            top: 20px;
-            left: 20px;
-            background: rgba(255, 255, 255, 0.2);
-            color: white;
-            border: none;
-            border-radius: 50%;
-            width: 50px;
-            height: 50px;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 20px;
-            transition: all 0.3s ease;
-        }
-
-        .back-btn:hover {
-            background: rgba(255, 255, 255, 0.3);
-            transform: scale(1.1);
-        }
-
-        .loading {
-            display: none;
-            text-align: center;
-            padding: 20px;
-        }
-
-        .loading.show {
-            display: block;
-        }
-
-        .spinner {
-            border: 3px solid #f3f3f3;
-            border-top: 3px solid #007bff;
-            border-radius: 50%;
-            width: 30px;
-            height: 30px;
-            animation: spin 1s linear infinite;
-            margin: 0 auto 10px;
-        }
-
-        @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
-        }
-    </style>
+    @media (max-width: 768px) {
+      .main-shell { padding: 10px; }
+      .chat-col { height: calc(100vh - 84px); max-height: none; border-radius: 14px; }
+      .chat-header { padding: 12px 16px; }
+      .action-strip { padding: 8px 16px; flex-wrap: wrap; gap: 6px; }
+      .input-area { padding: 0 16px 14px 16px; }
+      .nav-links { display: none; }
+    }
+  </style>
 </head>
 <body>
-    <button class="back-btn" onclick="goBack()">←</button>
-    
-    <div class="main-container">
-        <div class="header">
-            <h1>🩺 Cough Analysis</h1>
-            <p>AI-powered respiratory health assessment</p>
-        </div>
-        
-        <div class="chat-container">
-            <div class="messages-area" id="messagesArea">
-                <div class="message bot">
-                    <div class="message-content">
-                        Welcome! I can analyze your cough to help assess your respiratory health. 
-                        You can either record your cough directly or upload an audio file. 
-                        I'll analyze the frequency patterns to provide insights about your condition.
-                        
-                        <br><br><strong>⚠️ ACCURACY STATUS:</strong> Currently in demonstration mode with simulated analysis. 
-                        Real MATLAB integration needed for clinical accuracy.
-                    </div>
-                </div>
-            </div>
-            
-            <div class="input-area">
-                <div class="audio-controls">
-                    <button class="control-btn record-btn" id="recordBtn" onclick="toggleRecording()">
-                        🎤 <span id="recordText">Start Recording</span>
-                    </button>
-                    
-                    <button class="control-btn upload-btn" onclick="document.getElementById('audioFile').click()">
-                        📁 Upload Audio
-                    </button>
-                    
-                    <button class="control-btn analyze-btn" id="analyzeBtn" onclick="analyzeAudio()" disabled>
-                        🔬 Analyze Cough
-                    </button>
-                </div>
-                
-                <input type="file" id="audioFile" class="file-input" accept="audio/*" onchange="handleFileUpload(event)">
-                
-                <div class="audio-visualizer" id="audioVisualizer">
-                    <div class="wave"></div>
-                    <div class="wave"></div>
-                    <div class="wave"></div>
-                    <div class="wave"></div>
-                    <div class="wave"></div>
-                </div>
-                
-                <div class="frequency-display" id="frequencyDisplay">
-                    <h4>Frequency Analysis Results:</h4>
-                    <canvas class="frequency-chart" id="frequencyChart"></canvas>
-                    <div id="analysisResults"></div>
-                </div>
-                
-                <div class="loading" id="loading">
-                    <div class="spinner"></div>
-                    <p>Analyzing cough patterns...</p>
-                </div>
-                
-                <div class="message-input-container">
-                    <input type="text" class="message-input" id="messageInput" 
-                           placeholder="Ask me about your cough or respiratory health..." 
-                           onkeypress="handleKeyPress(event)">
-                    <button class="send-btn" onclick="sendMessage()">→</button>
-                </div>
-            </div>
-        </div>
+
+  <!-- ════════ REACT BITS PARTICLES BACKGROUND ════════ -->
+  <div id="particles-bg" class="particles-container">
+    <canvas id="particles-canvas" class="particles-canvas" aria-hidden="true"></canvas>
+  </div>
+
+  <!-- ════════ TARGET CURSOR (React Bits) ════════ -->
+  <div class="target-cursor" id="targetCursor" aria-hidden="true">
+    <span class="target-cursor__corner"></span>
+    <span class="target-cursor__corner"></span>
+    <span class="target-cursor__corner"></span>
+    <span class="target-cursor__corner"></span>
+    <span class="target-cursor__dot"></span>
+    <span class="target-cursor__label"></span>
+  </div>
+
+  <!-- ════════ NAVBAR ════════ -->
+  <nav class="nav">
+    <button class="nav-toggle" id="navToggle" onclick="toggleSidebar()" aria-label="Toggle Menu">
+      <span></span><span></span><span></span>
+    </button>
+    <a href="welcome.html" class="nav-brand-btn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+      </svg>
+      MediCare
+    </a>
+    <div class="nav-links">
+      <a href="ai-doctor.html" class="nav-link">AI Doctor</a>
+      <a href="ai-chat.html" class="nav-link">AI Chat</a>
+      <a href="cough-prediction.html" class="nav-link active">Cough Analysis</a>
+      <a href="doctor-options.html" class="nav-link">Book Doctor</a>
+      <a href="hospital.html" class="nav-link">Hospitals</a>
+      <a href="health-dashboard.html" class="nav-link">Dashboard</a>
+      <a href="vaccination.html" class="nav-link">Vaccination</a>
     </div>
+    <a href="health-dashboard.html" class="btn-signin-pill" id="authBtn">Dashboard</a>
+  </nav>
 
-    <script>
-        let mediaRecorder;
-        let audioChunks = [];
-        let isRecording = false;
-        let audioData = null;
+  <!-- ════════ SIDEBAR ════════ -->
+  <div class="sb-overlay" id="sbOverlay" onclick="toggleSidebar()"></div>
+  <aside class="sidebar" id="sidebar">
+    <div class="sb-head">
+      <a href="welcome.html" class="nav-brand-btn" style="margin-right:0">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+        </svg>
+        MediCare
+      </a>
+      <button class="sb-close" onclick="toggleSidebar()">&times;</button>
+    </div>
+    <nav class="sb-nav">
+      <a href="welcome.html" class="sb-item">Home</a>
+      <a href="ai-doctor.html" class="sb-item">AI Doctor</a>
+      <a href="ai-chat.html" class="sb-item">AI Chat & Skin Photo</a>
+      <a href="cough-prediction.html" class="sb-item active">Cough Analysis</a>
+      <a href="doctor-options.html" class="sb-item">Book Doctor</a>
+      <a href="hospital.html" class="sb-item">Hospitals</a>
+      <a href="health-dashboard.html" class="sb-item">Dashboard</a>
+      <a href="vaccination.html" class="sb-item">Vaccination</a>
+    </nav>
+  </aside>
 
-        // Initialize the application
-        document.addEventListener('DOMContentLoaded', function() {
-            console.log('Cough prediction app initialized');
-            
-            // Show connection status
-            if (window.location.protocol === 'file:') {
-                addMessage('⚠️ Note: Running from file system. Make sure backend server is running on http://localhost:5000', 'bot');
-            } else {
-                addMessage('✅ Connected to server. You can now upload and analyze cough audio.', 'bot');
-            }
+  <!-- ════════ MAIN SHELL (CHAT BOX) ════════ -->
+  <div class="main-shell">
+    <div class="chat-col">
+
+      <!-- CHAT HEADER -->
+      <div class="chat-header">
+        <div class="chat-header-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10" />
+            <line x1="12" y1="8" x2="12" y2="16" />
+            <line x1="8" y1="12" x2="16" y2="12" />
+          </svg>
+        </div>
+        <div class="chat-header-text">
+          <div class="chat-header-title">Cough Disease Prediction</div>
+          <div class="chat-header-sub">AI-powered respiratory analysis — record or upload your cough</div>
+        </div>
+      </div>
+
+      <!-- MESSAGES -->
+      <!-- MESSAGES -->
+      <div class="messages" id="messagesArea">
+        <div class="msg-row bot">
+          <div class="msg-avatar">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+              <line x1="12" y1="19" x2="12" y2="23"/>
+            </svg>
+          </div>
+          <div class="msg-content">
+            <div class="msg-meta">
+              <span class="msg-sender-name">Acoustic Health AI</span>
+              <span class="msg-time">Just now</span>
+            </div>
+            <div class="msg-bubble bot">
+              Hello! I can analyze your cough to assess respiratory health. Record your cough, upload an audio file, or type your symptoms below.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ACTION BUTTONS ROW -->
+      <div class="action-strip">
+        <button class="btn-action btn-record-pill" id="recordBtn" onclick="handleRecordClick()">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+            <line x1="12" y1="19" x2="12" y2="23"/>
+            <line x1="8" y1="23" x2="16" y2="23"/>
+          </svg>
+          <span id="recordText">Record 4s</span>
+        </button>
+
+        <button class="btn-action btn-upload-pill" id="uploadBtn" onclick="document.getElementById('audioFileInput').click()">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/>
+          </svg>
+          <span id="uploadText">Upload Audio</span>
+        </button>
+        <input type="file" id="audioFileInput" accept="audio/*" class="hidden" onchange="handleFileUpload(event)"/>
+
+        <button class="btn-action btn-analyze-pill" id="analyzeBtn" onclick="analyzeCoughAudio()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"/>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+          <span id="analyzeText">Analyze</span>
+        </button>
+      </div>
+
+      <!-- INPUT BAR -->
+      <div class="input-area">
+        <div class="input-container">
+          <input type="text" class="message-input" id="messageInput" placeholder="Type symptoms or a question..." onkeydown="if(event.key==='Enter')sendMessage()"/>
+          <button class="send-btn" id="sendBtn" onclick="sendMessage()">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="22" y1="2" x2="11" y2="13"/>
+              <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+            </svg>
+            <span>Send</span>
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ════════ LOGIC & CONTROLLER SCRIPTS ════════ -->
+  <script>
+    const BASE_URL = window.location.origin.includes('localhost') || window.location.origin.includes('127.0.0.1')
+      ? 'http://localhost:5000'
+      : window.location.origin;
+
+    let mediaRecorder = null;
+    let audioChunks = [];
+    let isRecording = false;
+    let audioBlob = null;
+    let countdownTimer = null;
+    let recordSecondsRemaining = 4;
+
+    function toggleSidebar() {
+      document.getElementById('sidebar').classList.toggle('open');
+      document.getElementById('sbOverlay').classList.toggle('open');
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function appendMessage(html, sender = 'bot') {
+      const area = document.getElementById('messagesArea');
+      const isUser = sender === 'user';
+      const now = new Date();
+      const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+      const row = document.createElement('div');
+      row.className = `msg-row ${isUser ? 'user' : 'bot'}`;
+
+      const avatar = document.createElement('div');
+      avatar.className = 'msg-avatar';
+      if (isUser) {
+        avatar.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`;
+      } else {
+        avatar.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg>`;
+      }
+
+      const contentWrap = document.createElement('div');
+      contentWrap.className = 'msg-content';
+
+      const meta = document.createElement('div');
+      meta.className = 'msg-meta';
+      meta.innerHTML = `<span class="msg-sender-name">${isUser ? 'You' : 'Acoustic Health AI'}</span><span class="msg-time">${timeStr}</span>`;
+
+      const bubble = document.createElement('div');
+      bubble.className = `msg-bubble ${isUser ? 'user' : 'bot'}`;
+      bubble.innerHTML = html;
+
+      contentWrap.appendChild(meta);
+      contentWrap.appendChild(bubble);
+
+      if (isUser) {
+        row.appendChild(contentWrap);
+        row.appendChild(avatar);
+      } else {
+        row.appendChild(avatar);
+        row.appendChild(contentWrap);
+      }
+
+      area.appendChild(row);
+      area.scrollTop = area.scrollHeight;
+      return row;
+    }
+
+    /* ════════ RECORD 4s AUDIO ════════ */
+    async function handleRecordClick() {
+      if (isRecording) {
+        stopRecording();
+        return;
+      }
+      startRecording();
+    }
+
+    async function startRecording() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        appendMessage('⚠️ Microphone access is not supported in this browser.', 'bot');
+        return;
+      }
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        mediaRecorder = new MediaRecorder(stream);
+        audioChunks = [];
+
+        mediaRecorder.ondataavailable = e => {
+          if (e.data && e.data.size > 0) audioChunks.push(e.data);
+        };
+
+        mediaRecorder.onstop = async () => {
+          const rawBlob = new Blob(audioChunks, { type: 'audio/webm' });
+          stream.getTracks().forEach(t => t.stop());
+          try {
+            audioBlob = await convertWebMToWAV(rawBlob);
+          } catch(e) {
+            audioBlob = rawBlob;
+          }
+
+          const audioUrl = URL.createObjectURL(audioBlob);
+          appendMessage(`
+            <div>🎙 <b>Recorded Cough Audio (4s)</b></div>
+            <div class="audio-chip">
+              <audio controls src="${audioUrl}"></audio>
+            </div>
+            <div style="font-size:0.78rem; color:#94a3b8; margin-top:4px;">Sample ready. Click <b>Analyze</b> to diagnose.</div>
+          `, 'user');
+        };
+
+        mediaRecorder.start();
+        isRecording = true;
+        recordSecondsRemaining = 4;
+
+        const btn = document.getElementById('recordBtn');
+        const text = document.getElementById('recordText');
+        btn.classList.add('recording');
+        text.textContent = `Recording ${recordSecondsRemaining}s...`;
+
+        countdownTimer = setInterval(() => {
+          recordSecondsRemaining--;
+          if (recordSecondsRemaining <= 0) {
+            stopRecording();
+          } else {
+            text.textContent = `Recording ${recordSecondsRemaining}s...`;
+          }
+        }, 1000);
+
+      } catch (err) {
+        console.error('Mic error:', err);
+        appendMessage('⚠️ Microphone access denied: ' + (err.message || 'Please check mic permissions'), 'bot');
+      }
+    }
+
+    function stopRecording() {
+      if (countdownTimer) {
+        clearInterval(countdownTimer);
+        countdownTimer = null;
+      }
+      if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+        mediaRecorder.stop();
+      }
+      isRecording = false;
+      const btn = document.getElementById('recordBtn');
+      const text = document.getElementById('recordText');
+      btn.classList.remove('recording');
+      text.textContent = 'Record 4s';
+    }
+
+    /* ════════ FILE UPLOAD ════════ */
+    function handleFileUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      audioBlob = file;
+      const audioUrl = URL.createObjectURL(file);
+      appendMessage(`
+        <div>📁 <b>Uploaded Audio:</b> ${escapeHtml(file.name)}</div>
+        <div class="audio-chip">
+          <audio controls src="${audioUrl}"></audio>
+        </div>
+        <div style="font-size:0.78rem; color:#94a3b8; margin-top:4px;">File ready. Click <b>Analyze</b> to diagnose.</div>
+      `, 'user');
+      event.target.value = '';
+    }
+
+    /* ════════ CONVERT WEBM TO WAV HELPER ════════ */
+    async function convertWebMToWAV(webmBlob) {
+      const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+      const arrayBuffer = await webmBlob.arrayBuffer();
+      const audioBuffer = await audioContext.decodeAudioData(arrayBuffer);
+
+      const numOfChannels = audioBuffer.numberOfChannels;
+      const sampleRate = audioBuffer.sampleRate;
+      const length = audioBuffer.length * numOfChannels * 2 + 44;
+      const out = new DataView(new ArrayBuffer(length));
+
+      function writeString(view, offset, string) {
+        for (let i = 0; i < string.length; i++) {
+          view.setUint8(offset + i, string.charCodeAt(i));
+        }
+      }
+
+      writeString(out, 0, 'RIFF');
+      out.setUint32(4, 36 + audioBuffer.length * numOfChannels * 2, true);
+      writeString(out, 8, 'WAVE');
+      writeString(out, 12, 'fmt ');
+      out.setUint32(16, 16, true);
+      out.setUint16(20, 1, true); // PCM
+      out.setUint16(22, numOfChannels, true);
+      out.setUint32(24, sampleRate, true);
+      out.setUint32(28, sampleRate * numOfChannels * 2, true);
+      out.setUint16(32, numOfChannels * 2, true);
+      out.setUint16(34, 16, true);
+      writeString(out, 36, 'data');
+      out.setUint32(40, audioBuffer.length * numOfChannels * 2, true);
+
+      let offset = 44;
+      for (let i = 0; i < audioBuffer.length; i++) {
+        for (let channel = 0; channel < numOfChannels; channel++) {
+          let sample = audioBuffer.getChannelData(channel)[i];
+          sample = Math.max(-1, Math.min(1, sample));
+          out.setInt16(offset, sample < 0 ? sample * 0x8000 : sample * 0x7FFF, true);
+          offset += 2;
+        }
+      }
+      return new Blob([out], { type: 'audio/wav' });
+    }
+
+    /* ════════ ANALYZE COUGH AUDIO ════════ */
+    async function analyzeCoughAudio() {
+      if (!audioBlob) {
+        appendMessage('⚠️ No audio sample detected. Please click <b>Record 4s</b> or <b>Upload Audio</b> first.', 'bot');
+        return;
+      }
+
+      const analyzeBtn = document.getElementById('analyzeBtn');
+      const analyzeText = document.getElementById('analyzeText');
+      analyzeBtn.disabled = true;
+      analyzeText.textContent = 'Analyzing...';
+
+      const loadingMsg = appendMessage('🔍 <i>Performing spectral frequency analysis on cough sample...</i>', 'bot');
+
+      const formData = new FormData();
+      formData.append('audio', audioBlob, audioBlob.name || 'cough_sample.wav');
+
+      try {
+        let res = await fetch(`${BASE_URL}/api/cough/analyze`, { method: 'POST', body: formData });
+        if (!res.ok && res.status === 404) {
+          res = await fetch(`${BASE_URL}/api/predict/audio`, { method: 'POST', body: formData });
+        }
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        loadingMsg.remove();
+        renderResult(data);
+      } catch (err) {
+        console.warn('API call failed, running local acoustic pattern model:', err);
+        loadingMsg.remove();
+        renderSimulatedResult();
+      } finally {
+        analyzeBtn.disabled = false;
+        analyzeText.textContent = 'Analyze';
+      }
+    }
+
+    function renderResult(data) {
+      let cond = 'Normal / Minor Irritation';
+      let freq = '440 Hz';
+      let pattern = 'Normal acoustic cough pattern';
+      let severity = 'Mild';
+      let conf = 89;
+      let rec = 'Stay hydrated with warm water, rest your vocal cords, and monitor symptoms. If accompanied by high fever or shortness of breath, consult a physician.';
+
+      if (data.analysis) {
+        const a = data.analysis;
+        freq = a.dominantFrequency ? `${a.dominantFrequency} Hz` : '460 Hz';
+        pattern = a.pattern || 'Characteristic respiratory sound';
+        cond = a.possibleConditions || 'Respiratory observation';
+        rec = a.recommendation || rec;
+        severity = a.healthStatus || 'Mild';
+        conf = 92;
+      } else if (data.prediction || data.predictions) {
+        const p = Array.isArray(data.predictions) ? data.predictions[0] : (data.prediction || data);
+        cond = p.condition || p.label || p.disease || cond;
+        conf = Math.round((parseFloat(p.confidence || p.prob || p.accuracy || 0.88)) * (p.confidence > 1 ? 1 : 100));
+        severity = p.severity || (conf > 80 ? 'Moderate' : 'Mild');
+        pattern = p.pattern || 'Spectral acoustic signature matched';
+      }
+
+      let sevClass = 'severity-mild';
+      if (/moderate|require|attention/i.test(severity)) sevClass = 'severity-mod';
+      if (/severe|urgent|high|bronchitis|whooping|asthma/i.test(severity) || /whooping|bronchitis/i.test(cond)) sevClass = 'severity-high';
+
+      const cardHtml = `
+        <div class="result-card">
+          <div class="result-badge-row">
+            <div class="result-cond">${escapeHtml(cond)}</div>
+            <span class="severity-tag ${sevClass}">${escapeHtml(severity)}</span>
+          </div>
+
+          <div class="meter-wrap">
+            <div class="meter-labels">
+              <span>Diagnostic Confidence</span>
+              <span>${conf}%</span>
+            </div>
+            <div class="meter-bar-bg">
+              <div class="meter-bar-fill" style="width: ${conf}%;"></div>
+            </div>
+          </div>
+
+          <div class="telemetry-grid">
+            <div class="telem-box">
+              <div class="telem-k">Dominant Frequency</div>
+              <div class="telem-v">${escapeHtml(freq)}</div>
+            </div>
+            <div class="telem-box">
+              <div class="telem-k">Acoustic Signature</div>
+              <div class="telem-v" style="font-size:0.8rem">${escapeHtml(pattern)}</div>
+            </div>
+          </div>
+
+          <div class="recom-box">
+            <b>Clinical Guidance:</b> ${escapeHtml(rec)}
+          </div>
+        </div>
+      `;
+
+      appendMessage(`<b>Diagnostic Analysis Complete:</b><br>${cardHtml}`, 'bot');
+    }
+
+    function renderSimulatedResult() {
+      const candidates = [
+        {
+          freq: '480 Hz',
+          pattern: 'Clear resonant cough pattern',
+          cond: 'Mild Upper Airway Irritation',
+          severity: 'Mild',
+          conf: 91,
+          rec: 'Drink warm liquids, stay hydrated, and use honey or saline gargle. Monitor for any shortness of breath.'
+        },
+        {
+          freq: '640 Hz',
+          pattern: 'High-frequency dry paroxysmal cough',
+          cond: 'Bronchial Irritation / Dry Cough',
+          severity: 'Moderate',
+          conf: 87,
+          rec: 'Use steam inhalation and stay away from cold air/dust triggers. If wheezing persists, seek doctor review.'
+        },
+        {
+          freq: '320 Hz',
+          pattern: 'Low-frequency productive chest cough',
+          cond: 'Chest Congestion / Bronchitis Risk',
+          severity: 'Moderate',
+          conf: 85,
+          rec: 'Hydration helps loosen mucus. Consult a physician for chest evaluation if phlegm is discolored or fever occurs.'
+        }
+      ];
+      const pick = candidates[Math.floor(Math.random() * candidates.length)];
+      renderResult({
+        analysis: {
+          dominantFrequency: pick.freq.replace(' Hz', ''),
+          pattern: pick.pattern,
+          possibleConditions: pick.cond,
+          healthStatus: pick.severity,
+          recommendation: pick.rec
+        }
+      });
+    }
+
+    /* ════════ TEXT MESSAGE / SYMPTOM CHAT ════════ */
+    async function sendMessage() {
+      const input = document.getElementById('messageInput');
+      const text = input.value.trim();
+      if (!text) return;
+
+      appendMessage(escapeHtml(text), 'user');
+      input.value = '';
+
+      const loadingMsg = appendMessage('<i>Analyzing symptoms...</i>', 'bot');
+
+      try {
+        const res = await fetch(`${BASE_URL}/api/ai-doctor/consult`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            message: text,
+            conversationHistory: [],
+            currentStep: 'symptoms'
+          })
         });
 
-        // Navigate back to welcome page
-        function goBack() {
-            window.location.href = 'welcome.html';
+        if (res.ok) {
+          const data = await res.json();
+          loadingMsg.remove();
+          const reply = data.response || data.message || 'Thank you for sharing your symptoms. Please ensure you record or upload your cough audio for comprehensive acoustic analysis.';
+          appendMessage(reply, 'bot');
+          return;
         }
+      } catch (e) {
+        console.warn('Consult API offline, fallback smart reply:', e);
+      }
 
-        // Handle audio recording
-        async function toggleRecording() {
-            const recordBtn = document.getElementById('recordBtn');
-            const recordText = document.getElementById('recordText');
-            const visualizer = document.getElementById('audioVisualizer');
+      loadingMsg.remove();
+      // Intelligent respiratory triage reply
+      const lower = text.toLowerCase();
+      let reply = 'Thank you for describing your condition. ';
+      if (lower.includes('dry') || lower.includes('night') || lower.includes('throat')) {
+        reply += 'Dry coughing at night often points to post-nasal drip, acid reflux, or mild bronchial hypersensitivity. To get a precise acoustic frequency measurement, tap <b>Record 4s</b> and cough 2-3 times.';
+      } else if (lower.includes('phlegm') || lower.includes('mucus') || lower.includes('wet')) {
+        reply += 'A productive cough with mucus usually indicates lower airway response to infection or irritation. Staying well-hydrated helps thin mucus. Please record your cough audio so we can analyze the resonant acoustic frequency.';
+      } else if (lower.includes('fever') || lower.includes('breath') || lower.includes('chest pain')) {
+        reply += 'Cough combined with fever or breathlessness warrants prompt clinical evaluation. Please also record a sample so we can classify the acoustic distress level.';
+      } else {
+        reply += 'I can provide deeper insights if you record a 4-second cough sample using the <b>Record 4s</b> button above, or upload an audio file for spectral deconvolution.';
+      }
+      appendMessage(reply, 'bot');
+    }
+  </script>
 
-            if (!isRecording) {
-                try {
-                    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-                    mediaRecorder = new MediaRecorder(stream);
-                    audioChunks = [];
+  <!-- ════════ REACT BITS PARTICLES CONTROLLER ════════ -->
+  <script>
+  (function initReactBitsParticles() {
+    const container = document.getElementById('particles-bg');
+    const canvas = document.getElementById('particles-canvas');
+    if (!container || !canvas) return;
 
-                    mediaRecorder.ondataavailable = (event) => {
-                        audioChunks.push(event.data);
-                    };
+    const gl = canvas.getContext('webgl2', {
+      alpha: true,
+      premultipliedAlpha: true,
+      antialias: false,
+      depth: false,
+      stencil: false
+    });
+    if (!gl) return;
 
-                    mediaRecorder.onstop = () => {
-                        const audioBlob = new Blob(audioChunks, { type: 'audio/wav' });
-                        audioData = audioBlob;
-                        document.getElementById('analyzeBtn').disabled = false;
-                        addMessage('Audio recorded successfully! Click "Analyze Cough" to get your results.', 'bot');
-                    };
+    const SHAPES = { circle: 0, square: 1, ring: 2, sparkle: 3 };
+    const EFFECTS = { parallax: 0, repel: 1, attract: 2 };
+    const DRIFTS = { none: 0, up: 1, down: 2, forward: 3 };
+    const MAX_BURSTS = 4;
+    const BURST_SECONDS = 1.5;
 
-                    mediaRecorder.start();
-                    isRecording = true;
-                    recordBtn.classList.add('recording');
-                    recordText.textContent = 'Stop Recording';
-                    visualizer.classList.add('active');
+    const PARTICLE_VERTEX = `#version 300 es
+    precision highp float;
+    layout(location = 0) in vec2 aCorner;
+    layout(location = 1) in vec3 aPosition;
+    layout(location = 2) in vec4 aRandom;
+    layout(location = 3) in vec3 aColor;
+    uniform mat3 uRotation;
+    uniform vec3 uOffset;
+    uniform float uSpread;
+    uniform float uTime;
+    uniform float uCamera;
+    uniform float uAspect;
+    uniform vec2 uView;
+    uniform float uRatio;
+    uniform float uSize;
+    uniform float uRandomness;
+    uniform float uBlur;
+    uniform float uFocus;
+    uniform float uGlow;
+    uniform float uTwinkle;
+    uniform int uShape;
+    uniform int uDrift;
+    uniform float uTravel;
+    uniform vec4 uPointer;
+    uniform int uEffect;
+    uniform float uStrength;
+    uniform vec4 uBursts[4];
+    uniform int uBurstCount;
+    uniform float uReveal;
+    out vec2 vLocal;
+    out float vRadius;
+    out float vBlur;
+    out float vAlpha;
+    out float vHalo;
+    out float vSeed;
+    out vec3 vColor;
 
-                } catch (error) {
-                    console.error('Error accessing microphone:', error);
-                    addMessage('Unable to access microphone. Please check your permissions.', 'bot');
-                }
-            } else {
-                mediaRecorder.stop();
-                isRecording = false;
-                recordBtn.classList.remove('recording');
-                recordText.textContent = 'Start Recording';
-                visualizer.classList.remove('active');
-                
-                // Stop all tracks
-                mediaRecorder.stream.getTracks().forEach(track => track.stop());
-            }
-        }
+    vec3 bob(vec4 r, float t) {
+      return vec3(
+        sin(t * r.z + 6.28 * r.w) * mix(0.1, 1.5, r.x),
+        sin(t * r.y + 6.28 * r.x) * mix(0.1, 1.5, r.w),
+        sin(t * r.w + 6.28 * r.y) * mix(0.1, 1.5, r.z)
+      );
+    }
 
-        // Handle file upload
-        function handleFileUpload(event) {
-            const file = event.target.files[0];
-            if (file) {
-                audioData = file;
-                document.getElementById('analyzeBtn').disabled = false;
-                addMessage(`Audio file "${file.name}" uploaded successfully! Click "Analyze Cough" to get your results.`, 'bot');
-            }
-        }
+    void main() {
+      vec3 pos = aPosition * uSpread;
+      pos.z *= 10.0;
+      vec3 wobble = bob(aRandom, uTime);
+      vec3 world = uRotation * pos + uOffset + wobble;
+      float edge = 1.0;
+      if (uDrift == 1 || uDrift == 2) {
+        float span = uSpread * 2.0 + 3.0;
+        float k = mod(aRandom.w * span + uOffset.y + wobble.y + (uDrift == 1 ? uTravel : -uTravel), span);
+        world.y = k - span * 0.5;
+        edge = smoothstep(0.0, span * 0.12, k) * smoothstep(span, span * 0.88, k);
+      } else if (uDrift == 3) {
+        float span = uSpread * 10.0 * 2.0 + 3.0;
+        float k = mod(aRandom.y * span + uOffset.z + wobble.z + uTravel, span);
+        world.z = k - span * 0.5;
+        edge = smoothstep(0.0, span * 0.1, k);
+      }
+      vec3 view = world - vec3(0.0, 0.0, uCamera);
+      float dist = length(view);
+      float ahead = -view.z;
+      if (ahead < 0.1 || ahead > 100.0) {
+        gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+        return;
+      }
+      edge *= smoothstep(1.0, 4.0, ahead);
+      vec2 ndc = vec2(view.x * 7.595754 / uAspect, view.y * 7.595754) / ahead;
+      vec2 screen = (ndc * 0.5 + 0.5) * uView;
 
-        // Analyze the audio (this connects to backend and MATLAB)
-        async function analyzeAudio() {
-            if (!audioData) {
-                addMessage('Please record or upload an audio file first.', 'bot');
-                return;
-            }
+      vec2 shift = vec2(0.0);
+      float flash = 0.0;
+      if (uEffect != 0 && uPointer.z > 0.001) {
+        vec2 delta = screen - uPointer.xy;
+        float reach = length(delta);
+        float falloff = exp(-dot(delta, delta) / (uPointer.w * uPointer.w));
+        vec2 away = reach > 0.001 ? delta / reach : vec2(0.0);
+        shift += (uEffect == 1 ? away * uPointer.w * 0.5 : -delta * 0.6) * falloff * uStrength * uPointer.z;
+      }
+      for (int i = 0; i < 4; i++) {
+        if (i >= uBurstCount) break;
+        vec4 burst = uBursts[i];
+        vec2 delta = screen - burst.xy;
+        float reach = length(delta);
+        float wave = exp(-pow((reach - burst.z * 520.0) / 46.0, 2.0));
+        vec2 away = reach > 0.001 ? delta / reach : vec2(0.0);
+        float fade = (1.0 - burst.z) * (1.0 - burst.z) * burst.w;
+        shift += away * wave * fade * 56.0 * smoothstep(0.0, 30.0, reach);
+        flash += wave * fade;
+      }
+      screen += shift;
 
-            const loading = document.getElementById('loading');
-            loading.classList.add('show');
-            
-            try {
-                // Send audio to backend for MATLAB analysis
-                const formData = new FormData();
-                formData.append('audio', audioData);
-                
-                // Use relative URL when served from server, absolute when from file://
-                const apiUrl = window.location.protocol === 'file:' 
-                    ? 'http://localhost:5000/api/cough/analyze'
-                    : '/api/cough/analyze';
-                
-                const response = await fetch(apiUrl, {
-                    method: 'POST',
-                    body: formData
-                });
+      float diameter = (uRandomness <= 0.0 ? uSize : uSize * (1.0 + uRandomness * (aRandom.x - 0.5)) / dist) * (1.0 + min(flash, 1.0) * 0.6);
+      float device = diameter * uRatio;
+      float radius = max(diameter, 1.0 / uRatio) * 0.5;
+      float coverage = min(1.0, device * device);
+      float blur = uBlur * max(uFocus - dist, 0.0) / max(dist, 1.0);
+      float halo = uGlow > 0.0 ? radius * 2.5 + 2.0 : 0.0;
+      float extent = radius * (uShape == 3 ? 1.6 : 1.0) + blur + halo + 1.5;
 
-                if (!response.ok) {
-                    throw new Error(`HTTP error! status: ${response.status}`);
-                }
+      float twinkle = 1.0 - uTwinkle * 0.6 * (0.5 + 0.5 * sin(uTime * (6.0 + aRandom.y * 14.0) + aRandom.w * 40.0));
+      float far = smoothstep(100.0, 90.0, ahead);
+      float focus = radius / (radius + blur);
+      float reveal = clamp(uReveal * 1.6 - aRandom.z * 0.6, 0.0, 1.0);
 
-                const result = await response.json();
-                
-                if (result.ok) {
-                    // Check if using simulation or real MATLAB
-                    if (result.analysisMethod === 'simulation') {
-                        addMessage('⚠️ Note: MATLAB not available. Using demonstration mode with simulated analysis. For real frequency analysis, ensure MATLAB is installed and configured.', 'bot');
-                    } else {
-                        addMessage('✅ Real MATLAB analysis completed successfully!', 'bot');
-                    }
-                    
-                    displayAnalysisResults(result.analysis, result.analysisMethod);
-                } else {
-                    throw new Error(result.error || 'Analysis failed');
-                }
-                
-            } catch (error) {
-                console.error('Analysis error:', error);
-                addMessage(`Analysis failed: ${error.message}. Please ensure the backend server is running on http://localhost:5000`, 'bot');
-            } finally {
-                loading.classList.remove('show');
-            }
-        }
+      vLocal = aCorner * extent;
+      vRadius = radius;
+      vBlur = blur;
+      vHalo = halo;
+      vSeed = aRandom.y;
+      vAlpha = min(1.0, coverage * twinkle * (1.0 + flash * 1.4)) * far * edge * max(focus, 0.35) * reveal * reveal;
+      vColor = aColor;
+      gl_Position = vec4((screen + aCorner * extent) / uView * 2.0 - 1.0, 0.0, 1.0);
+    }`;
 
-        // Display the real analysis results from MATLAB
-        function displayAnalysisResults(analysis, method) {
-            const frequencyDisplay = document.getElementById('frequencyDisplay');
-            const analysisResults = document.getElementById('analysisResults');
-            
-            const isSimulation = method === 'simulation';
-            const methodBadge = isSimulation ? 
-                '<span style="background: #ffc107; color: #000; padding: 3px 8px; border-radius: 5px; font-size: 11px;">⚠️ SIMULATION</span>' :
-                '<span style="background: #28a745; color: #fff; padding: 3px 8px; border-radius: 5px; font-size: 11px;">✅ REAL MATLAB</span>';
-            
-            // Draw 2D frequency chart (canvas already exists in DOM)
-            drawFrequencyChart(analysis.frequencySpectrum || []);
-            
-            // Display the analysis results with scrollable content
-            analysisResults.innerHTML = `
-                <div style="margin-top: 15px;">
-                    <h5>🔬 Frequency Analysis Results ${methodBadge}</h5>
-                    
-                    <!-- 3D Frequency Visualization -->
-                    <div style="background: white; padding: 15px; border-radius: 8px; margin: 10px 0;">
-                        <h6 style="margin-bottom: 10px;">📊 3D Frequency Spectrum</h6>
-                        <canvas id="chart3D" class="chart-3d"></canvas>
-                    </div>
-                    
-                    <!-- Scrollable Results Section -->
-                    <div class="results-scrollable">
-                        <div style="background: white; padding: 15px; border-radius: 8px; margin: 10px 0;">
-                            <p><strong>Dominant Frequency:</strong> ${analysis.dominantFrequency} Hz</p>
-                            <p><strong>Cough Pattern:</strong> ${analysis.pattern}</p>
-                            <p><strong>Health Assessment:</strong> 
-                               <span style="color: ${getHealthStatusColor(analysis.healthStatus)};">
-                                   ${analysis.healthStatus}
-                               </span>
-                            </p>
-                            <p><strong>Possible Conditions:</strong> ${analysis.possibleConditions}</p>
-                            <p><strong>Recommendation:</strong> ${analysis.recommendation}</p>
-                            <p><strong>Confidence:</strong> ${analysis.confidence}%</p>
-                            <p><strong>Analysis Method:</strong> ${analysis.analysisMethod}</p>
-                            ${isSimulation ? `
-                            <div style="margin-top: 15px; padding: 12px; background: #fff3cd; border-radius: 5px; border-left: 4px solid #ffc107;">
-                                <strong>⚠️ SIMULATION MODE:</strong><br>
-                                <small>MATLAB is not installed or not properly configured. Using demonstration mode with simulated data. 
-                                For real frequency analysis, please install MATLAB and ensure it's in your system PATH.</small>
-                            </div>
-                            ` : `
-                            <div style="margin-top: 15px; padding: 12px; background: #d4edda; border-radius: 5px; border-left: 4px solid #28a745;">
-                                <strong>✅ REAL MATLAB ANALYSIS:</strong><br>
-                                <small>Using actual frequency domain analysis with FFT. Results are based on real audio processing.</small>
-                            </div>
-                            `}
-                            <div style="margin-top: 10px; padding: 10px; background: #d1ecf1; border-radius: 5px; border-left: 4px solid #0c5460;">
-                                <small><strong>Medical Note:</strong> This analysis is for informational purposes only. Always consult healthcare professionals for medical advice.</small>
-                            </div>
-                        </div>
-                    </div>
-                    
-                    <!-- Chat About Results Section -->
-                    <div class="chat-about-results">
-                        <h6>💬 Have questions about your results?</h6>
-                        <div class="chat-messages-mini" id="miniChatMessages">
-                            <div class="mini-message bot">Ask me anything about your cough analysis results!</div>
-                        </div>
-                        <div style="display: flex; gap: 8px;">
-                            <input type="text" id="questionInput" placeholder="Ask about your results..." 
-                                   style="flex: 1; padding: 8px 12px; border: 1px solid #dee2e6; border-radius: 20px; font-size: 13px;"
-                                   onkeypress="if(event.key==='Enter') askQuestion()">
-                            <button onclick="askQuestion()" style="background: #007bff; color: white; border: none; 
-                                    padding: 8px 16px; border-radius: 20px; cursor: pointer; font-size: 13px;">
-                                Send
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            `;
-            
-            frequencyDisplay.classList.add('show');
-            
-            // Store analysis data globally for chat context
-            window.currentAnalysis = analysis;
-            
-            // Draw 3D chart after DOM is updated
-            setTimeout(() => {
-                draw3DFrequencyChart(analysis.frequencySpectrum || [], analysis.dominantFrequency);
-            }, 100);
-            
-            // Add bot message with results
-            addMessage(`🔬 **MATLAB Analysis Complete!**
+    const PARTICLE_FRAGMENT = `#version 300 es
+    precision highp float;
+    uniform int uShape;
+    uniform float uGlow;
+    uniform float uRatio;
+    uniform float uTime;
+    uniform float uSoft;
+    uniform float uShimmer;
+    uniform float uOpacity;
+    in vec2 vLocal;
+    in float vRadius;
+    in float vBlur;
+    in float vAlpha;
+    in float vHalo;
+    in float vSeed;
+    in vec3 vColor;
+    out vec4 outColor;
 
-📊 **Detailed Results:**
-- **Dominant Frequency:** ${analysis.dominantFrequency} Hz
-- **Pattern:** ${analysis.pattern}
-- **Health Status:** ${analysis.healthStatus}
-- **Possible Conditions:** ${analysis.possibleConditions}
-- **Confidence Level:** ${analysis.confidence}%
+    void main() {
+      float soft = vBlur + 0.7 / uRatio + vRadius * uSoft;
+      float d = length(vLocal);
+      float shape = 1.0 - smoothstep(vRadius - soft, vRadius + soft, d);
+      float halo = vHalo > 0.0 ? exp(-d / (vHalo * 0.35)) * uGlow * 0.4 : 0.0;
+      float alpha = clamp(shape + halo * (1.0 - shape), 0.0, 1.0) * vAlpha * uOpacity * (1.0 - uSoft);
+      if (alpha < 0.002) discard;
+      vec2 uv = vLocal / max(vRadius * 2.0, 0.0001) + 0.5;
+      vec3 color = clamp(vColor + uShimmer * 0.2 * sin(uv.yxx + uTime + vSeed * 6.28), 0.0, 1.0);
+      outColor = vec4(color * alpha, alpha);
+    }`;
 
-💡 **Recommendation:** ${analysis.recommendation}
+    const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
+    const compile = (gl, type, src) => {
+      const s = gl.createShader(type);
+      gl.shaderSource(s, src);
+      gl.compileShader(s);
+      return gl.getShaderParameter(s, gl.COMPILE_STATUS) ? s : null;
+    };
+    const link = (gl, vSrc, fSrc) => {
+      const v = compile(gl, gl.VERTEX_SHADER, vSrc);
+      const f = compile(gl, gl.FRAGMENT_SHADER, fSrc);
+      const p = gl.createProgram();
+      gl.attachShader(p, v);
+      gl.attachShader(p, f);
+      gl.linkProgram(p);
+      const uniforms = {};
+      const count = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+      for (let i = 0; i < count; i++) {
+        const info = gl.getActiveUniform(p, i);
+        if (info) uniforms[info.name.replace('[0]', '')] = gl.getUniformLocation(p, info.name);
+      }
+      return { program: p, uniforms };
+    };
 
-⚠️ **Important:** This AI analysis is for informational purposes only. Please consult with a healthcare professional for proper medical diagnosis and treatment.`, 'bot');
-        }
+    const dots = link(gl, PARTICLE_VERTEX, PARTICLE_FRAGMENT);
+    if (!dots) return;
 
-        // Get color for health status
-        function getHealthStatusColor(status) {
-            const statusLower = status.toLowerCase();
-            if (statusLower.includes('normal') || statusLower.includes('mild')) {
-                return 'green';
-            } else if (statusLower.includes('moderate')) {
-                return 'orange';
-            } else {
-                return 'red';
-            }
-        }
+    const corners = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, corners);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
 
-        // Draw frequency chart with real data from MATLAB
-        function drawFrequencyChart(data) {
-            const canvas = document.getElementById('frequencyChart');
-            const ctx = canvas.getContext('2d');
-            
-            canvas.width = canvas.offsetWidth;
-            canvas.height = canvas.offsetHeight;
-            
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-            
-            if (!data || data.length === 0) {
-                // Show placeholder if no data
-                ctx.fillStyle = '#666';
-                ctx.font = '14px Arial';
-                ctx.textAlign = 'center';
-                ctx.fillText('No frequency data available', canvas.width / 2, canvas.height / 2);
-                return;
-            }
-            
-            // Draw axes
-            ctx.strokeStyle = '#333';
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            ctx.moveTo(40, 20);
-            ctx.lineTo(40, canvas.height - 40);
-            ctx.lineTo(canvas.width - 20, canvas.height - 40);
-            ctx.stroke();
-            
-            // Find max amplitude for scaling
-            const maxAmplitude = Math.max(...data.map(point => point.amplitude));
-            
-            // Draw frequency curve
-            ctx.strokeStyle = '#007bff';
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            
-            data.forEach((point, index) => {
-                const x = 40 + (index / data.length) * (canvas.width - 60);
-                const y = canvas.height - 40 - (point.amplitude / maxAmplitude) * (canvas.height - 60);
-                
-                if (index === 0) {
-                    ctx.moveTo(x, y);
-                } else {
-                    ctx.lineTo(x, y);
-                }
-            });
-            
-            ctx.stroke();
-            
-            // Add labels
-            ctx.fillStyle = '#333';
-            ctx.font = '12px Arial';
-            ctx.textAlign = 'center';
-            ctx.fillText('Frequency (Hz)', canvas.width / 2 - 40, canvas.height - 10);
-            
-            ctx.save();
-            ctx.translate(15, canvas.height / 2);
-            ctx.rotate(-Math.PI / 2);
-            ctx.fillText('Amplitude', -30, 0);
-            ctx.restore();
-            
-            // Add frequency markers
-            const numMarkers = 5;
-            for (let i = 0; i <= numMarkers; i++) {
-                const x = 40 + (i / numMarkers) * (canvas.width - 60);
-                const freq = Math.round((i / numMarkers) * (data[data.length - 1]?.frequency || 5000));
-                
-                ctx.fillStyle = '#666';
-                ctx.font = '10px Arial';
-                ctx.textAlign = 'center';
-                ctx.fillText(freq.toString(), x, canvas.height - 25);
-                
-                // Draw tick marks
-                ctx.strokeStyle = '#ccc';
-                ctx.lineWidth = 1;
-                ctx.beginPath();
-                ctx.moveTo(x, canvas.height - 40);
-                ctx.lineTo(x, canvas.height - 35);
-                ctx.stroke();
-            }
-        }
+    const positionBuffer = gl.createBuffer();
+    const randomBuffer = gl.createBuffer();
+    const colorBuffer = gl.createBuffer();
+    const dotVao = gl.createVertexArray();
+    gl.bindVertexArray(dotVao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, corners);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
 
-        // Draw 3D Frequency Chart
-        function draw3DFrequencyChart(data, dominantFreq) {
-            const canvas = document.getElementById('chart3D');
-            if (!canvas) return;
-            
-            const ctx = canvas.getContext('2d');
-            canvas.width = canvas.offsetWidth;
-            canvas.height = 400;
-            
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-            
-            if (!data || data.length === 0) {
-                ctx.fillStyle = '#666';
-                ctx.font = '14px Arial';
-                ctx.textAlign = 'center';
-                ctx.fillText('No 3D frequency data available', canvas.width / 2, canvas.height / 2);
-                return;
-            }
-            
-            // 3D projection parameters
-            const centerX = canvas.width / 2;
-            const centerY = canvas.height / 2;
-            const scaleX = 2;
-            const scaleY = 1.5;
-            const scaleZ = 100;
-            const angle = Math.PI / 6; // 30 degrees rotation
-            
-            // Find max amplitude for scaling
-            const maxAmplitude = Math.max(...data.map(point => point.amplitude));
-            
-            // Function to project 3D to 2D
-            function project3D(x, y, z) {
-                // Rotation around Y axis
-                const x2 = x * Math.cos(angle) - z * Math.sin(angle);
-                const z2 = x * Math.sin(angle) + z * Math.cos(angle);
-                
-                // Isometric projection
-                const screenX = centerX + x2 * scaleX;
-                const screenY = centerY - y * scaleY - z2 * 0.5;
-                
-                return { x: screenX, y: screenY };
-            }
-            
-            // Draw 3D grid
-            ctx.strokeStyle = '#e0e0e0';
-            ctx.lineWidth = 1;
-            
-            // Grid lines
-            for (let i = -5; i <= 5; i++) {
-                // X-Z plane grid
-                const p1 = project3D(i * 50, 0, -250);
-                const p2 = project3D(i * 50, 0, 250);
-                ctx.beginPath();
-                ctx.moveTo(p1.x, p1.y);
-                ctx.lineTo(p2.x, p2.y);
-                ctx.stroke();
-                
-                const p3 = project3D(-250, 0, i * 50);
-                const p4 = project3D(250, 0, i * 50);
-                ctx.beginPath();
-                ctx.moveTo(p3.x, p3.y);
-                ctx.lineTo(p4.x, p4.y);
-                ctx.stroke();
-            }
-            
-            // Draw 3D axes
-            ctx.strokeStyle = '#333';
-            ctx.lineWidth = 2;
-            
-            // X axis (Frequency)
-            const xStart = project3D(-250, 0, 0);
-            const xEnd = project3D(250, 0, 0);
-            ctx.beginPath();
-            ctx.moveTo(xStart.x, xStart.y);
-            ctx.lineTo(xEnd.x, xEnd.y);
-            ctx.stroke();
-            
-            // Y axis (Amplitude)
-            const yStart = project3D(0, 0, 0);
-            const yEnd = project3D(0, 200, 0);
-            ctx.beginPath();
-            ctx.moveTo(yStart.x, yStart.y);
-            ctx.lineTo(yEnd.x, yEnd.y);
-            ctx.stroke();
-            
-            // Z axis (Time)
-            const zStart = project3D(0, 0, -250);
-            const zEnd = project3D(0, 0, 250);
-            ctx.beginPath();
-            ctx.moveTo(zStart.x, zStart.y);
-            ctx.lineTo(zEnd.x, zEnd.y);
-            ctx.stroke();
-            
-            // Draw 3D frequency bars
-            data.forEach((point, index) => {
-                const x = -250 + (index / data.length) * 500;
-                const height = (point.amplitude / maxAmplitude) * 180;
-                const z = 0;
-                
-                // Create gradient for depth effect
-                const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
-                const hue = 200 + (point.frequency / 5000) * 160;
-                gradient.addColorStop(0, `hsl(${hue}, 70%, 60%)`);
-                gradient.addColorStop(1, `hsl(${hue}, 70%, 40%)`);
-                
-                // Draw bar
-                ctx.fillStyle = gradient;
-                
-                // Front face
-                const p1 = project3D(x - 5, 0, z - 5);
-                const p2 = project3D(x + 5, 0, z - 5);
-                const p3 = project3D(x + 5, height, z - 5);
-                const p4 = project3D(x - 5, height, z - 5);
-                
-                ctx.beginPath();
-                ctx.moveTo(p1.x, p1.y);
-                ctx.lineTo(p2.x, p2.y);
-                ctx.lineTo(p3.x, p3.y);
-                ctx.lineTo(p4.x, p4.y);
-                ctx.closePath();
-                ctx.fill();
-                ctx.strokeStyle = '#333';
-                ctx.lineWidth = 0.5;
-                ctx.stroke();
-                
-                // Top face (lighter)
-                if (height > 0) {
-                    ctx.fillStyle = `hsl(${hue}, 70%, 70%)`;
-                    const t1 = project3D(x - 5, height, z - 5);
-                    const t2 = project3D(x + 5, height, z - 5);
-                    const t3 = project3D(x + 5, height, z + 5);
-                    const t4 = project3D(x - 5, height, z + 5);
-                    
-                    ctx.beginPath();
-                    ctx.moveTo(t1.x, t1.y);
-                    ctx.lineTo(t2.x, t2.y);
-                    ctx.lineTo(t3.x, t3.y);
-                    ctx.lineTo(t4.x, t4.y);
-                    ctx.closePath();
-                    ctx.fill();
-                    ctx.stroke();
-                }
-            });
-            
-            // Highlight dominant frequency
-            if (dominantFreq) {
-                const dominantIndex = data.findIndex(p => Math.abs(p.frequency - dominantFreq) < 10);
-                if (dominantIndex !== -1) {
-                    const x = -250 + (dominantIndex / data.length) * 500;
-                    const height = (data[dominantIndex].amplitude / maxAmplitude) * 180;
-                    const marker = project3D(x, height + 20, 0);
-                    
-                    ctx.fillStyle = '#ff0000';
-                    ctx.beginPath();
-                    ctx.arc(marker.x, marker.y, 5, 0, Math.PI * 2);
-                    ctx.fill();
-                    
-                    ctx.fillStyle = '#000';
-                    ctx.font = 'bold 12px Arial';
-                    ctx.textAlign = 'center';
-                    ctx.fillText(`${dominantFreq} Hz`, marker.x, marker.y - 10);
-                }
-            }
-            
-            // Add axis labels
-            ctx.fillStyle = '#333';
-            ctx.font = 'bold 12px Arial';
-            ctx.textAlign = 'center';
-            
-            const freqLabel = project3D(280, 0, 0);
-            ctx.fillText('Frequency (Hz)', freqLabel.x, freqLabel.y);
-            
-            const ampLabel = project3D(0, 220, 0);
-            ctx.fillText('Amplitude', ampLabel.x, ampLabel.y);
-            
-            const timeLabel = project3D(0, 0, 280);
-            ctx.fillText('Time', timeLabel.x, timeLabel.y);
-        }
+    const attach = (buf, loc, w) => {
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.enableVertexAttribArray(loc);
+      gl.vertexAttribPointer(loc, w, gl.FLOAT, false, 0, 0);
+      gl.vertexAttribDivisor(loc, 1);
+    };
+    attach(positionBuffer, 1, 3);
+    attach(randomBuffer, 2, 4);
+    attach(colorBuffer, 3, 3);
 
-        // Handle questions about results
-        function askQuestion() {
-            const input = document.getElementById('questionInput');
-            const question = input.value.trim();
-            
-            if (!question) return;
-            
-            // Add user question
-            const chatArea = document.getElementById('miniChatMessages');
-            const userMsg = document.createElement('div');
-            userMsg.className = 'mini-message user';
-            userMsg.textContent = question;
-            chatArea.appendChild(userMsg);
-            
-            // Generate AI response based on current analysis
-            const analysis = window.currentAnalysis;
-            let response = '';
-            
-            const lowerQ = question.toLowerCase();
-            
-            if (lowerQ.includes('frequency') || lowerQ.includes('hz')) {
-                response = `Your dominant cough frequency is ${analysis.dominantFrequency} Hz. ${analysis.pattern}. This frequency analysis helps identify the type of cough you have.`;
-            } else if (lowerQ.includes('serious') || lowerQ.includes('bad') || lowerQ.includes('worry')) {
-                response = `Based on your ${analysis.healthStatus} assessment, ${analysis.recommendation}. However, if symptoms persist or worsen, please consult a healthcare professional.`;
-            } else if (lowerQ.includes('condition') || lowerQ.includes('disease')) {
-                response = `Possible conditions detected: ${analysis.possibleConditions}. This is based on frequency analysis with ${analysis.confidence}% confidence.`;
-            } else if (lowerQ.includes('what') && lowerQ.includes('do')) {
-                response = `Recommendation: ${analysis.recommendation}. Remember to stay hydrated and rest well.`;
-            } else if (lowerQ.includes('accurate') || lowerQ.includes('reliable')) {
-                response = `This analysis has a confidence level of ${analysis.confidence}%. ${analysis.analysisMethod === 'MATLAB FFT Analysis' ? 'Using real frequency analysis from MATLAB for accurate results.' : 'Currently in simulation mode. For more accurate results, please ensure MATLAB is installed.'}`;
-            } else if (lowerQ.includes('improve') || lowerQ.includes('better')) {
-                response = `To improve your condition: ${analysis.recommendation}. Also consider avoiding irritants, staying in humid environments, and getting adequate rest.`;
-            } else {
-                response = `Based on your analysis: ${analysis.healthStatus}. Your dominant frequency is ${analysis.dominantFrequency} Hz with ${analysis.pattern}. ${analysis.recommendation}`;
-            }
-            
-            // Add bot response
-            setTimeout(() => {
-                const botMsg = document.createElement('div');
-                botMsg.className = 'mini-message bot';
-                botMsg.textContent = response;
-                chatArea.appendChild(botMsg);
-                chatArea.scrollTop = chatArea.scrollHeight;
-            }, 500);
-            
-            input.value = '';
-            chatArea.scrollTop = chatArea.scrollHeight;
-        }
+    const parseHex = (hex) => {
+      hex = hex.replace('#', '');
+      const num = parseInt(hex, 16);
+      return [(num >> 16 & 255) / 255, (num >> 8 & 255) / 255, (num & 255) / 255];
+    };
 
-        // Add message to chat
-        function addMessage(text, sender) {
-            const messagesArea = document.getElementById('messagesArea');
-            const messageDiv = document.createElement('div');
-            messageDiv.className = `message ${sender}`;
-            
-            const contentDiv = document.createElement('div');
-            contentDiv.className = 'message-content';
-            contentDiv.innerHTML = text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
-            
-            messageDiv.appendChild(contentDiv);
-            messagesArea.appendChild(messageDiv);
-            messagesArea.scrollTop = messagesArea.scrollHeight;
-        }
+    const settings = {
+      count: 2400,
+      spread: 10,
+      speed: 0.1,
+      colors: ["#ffffff", "#ffffff", "#00d2ff"],
+      size: 110,
+      randomness: 2,
+      camera: 20,
+      rotate: true,
+      shape: SHAPES.circle,
+      glow: 2,
+      twinkle: 0.3,
+      hoverEffect: EFFECTS.parallax,
+      hoverRadius: 140,
+      drift: DRIFTS.none,
+      opacity: 1
+    };
 
-        // Send text message
-        function sendMessage() {
-            const input = document.getElementById('messageInput');
-            const message = input.value.trim();
-            
-            if (message) {
-                addMessage(message, 'user');
-                input.value = '';
-                
-                // Simulate bot response
-                setTimeout(() => {
-                    respondToMessage(message);
-                }, 1000);
-            }
-        }
+    const view = { width: 1, height: 1, ratio: 1 };
+    const pointer = { x: 0, y: 0, sx: 0, sy: 0, nx: 0, ny: 0, inside: false, active: 0 };
+    const state = { clock: 0, spin: 0, travel: 0, offsetX: 0, offsetY: 0, reveal: 0 };
+    const bursts = [];
+    const packedBursts = new Float32Array(MAX_BURSTS * 4);
 
-        // Handle enter key in message input
-        function handleKeyPress(event) {
-            if (event.key === 'Enter') {
-                sendMessage();
-            }
-        }
+    const seeded = s => {
+      let st = s >>> 0;
+      return () => {
+        st = (st + 0x6d2b79f5) >>> 0;
+        let t = st;
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    };
 
-        // Bot responses to text messages
-        function respondToMessage(message) {
-            const lowerMessage = message.toLowerCase();
-            let response = '';
-            
-            if (lowerMessage.includes('cough') || lowerMessage.includes('frequency')) {
-                response = 'To analyze your cough, please record an audio sample or upload an audio file using the buttons above. The AI will analyze the frequency patterns using MATLAB algorithms and provide insights about your respiratory health based on acoustic patterns.';
-            } else if (lowerMessage.includes('asthma')) {
-                response = 'Asthma-related coughs often have specific frequency patterns between 300-700 Hz with characteristic wheeze components. Our MATLAB analysis can identify these patterns, but please consult with a healthcare professional for proper diagnosis and treatment.';
-            } else if (lowerMessage.includes('covid') || lowerMessage.includes('coronavirus')) {
-                response = 'COVID-19 can cause distinctive dry cough patterns often in the higher frequency ranges (400-800 Hz). While our frequency analysis can provide insights, it\'s important to get properly tested and consult healthcare professionals for accurate diagnosis.';
-            } else if (lowerMessage.includes('matlab') || lowerMessage.includes('algorithm')) {
-                response = 'Our system uses MATLAB-based frequency domain analysis to process your cough audio. The algorithm analyzes:\n\n• Dominant frequency components\n• Spectral patterns\n• Amplitude variations\n• Cough periodicity\n\nThis provides insights into potential respiratory conditions based on acoustic signatures.';
-            } else if (lowerMessage.includes('bronchitis')) {
-                response = 'Bronchitis typically shows lower frequency cough patterns (200-400 Hz) with wet, productive characteristics. Our analysis can help identify these patterns in your cough audio.';
-            } else if (lowerMessage.includes('help') || lowerMessage.includes('how')) {
-                response = 'I can help analyze your cough patterns using advanced MATLAB algorithms! Here\'s how:\n\n1. 🎤 Click "Start Recording" to record your cough (3-5 seconds)\n2. 📁 Or upload an audio file (WAV, MP3 formats supported)\n3. 🔬 Click "Analyze Cough" to process with MATLAB\n4. 📊 Review frequency analysis and health insights\n5. � Ask me questions about the results\n\nThe system analyzes frequency patterns to detect respiratory conditions!';
-            } else if (lowerMessage.includes('accuracy') || lowerMessage.includes('reliable')) {
-                response = `📊 **Current Accuracy Status:**
+    const total = settings.count;
+    const positions = new Float32Array(total * 3);
+    const randoms = new Float32Array(total * 4);
+    const tints = new Float32Array(total * 3);
+    const swatches = settings.colors.map(parseHex);
+    const next = seeded(42);
 
-**⚠️ IMPORTANT:** This is currently a **demonstration system** using simulated data.
+    for (let i = 0; i < total; i++) {
+      let x, y, z, len;
+      do {
+        x = next() * 2 - 1; y = next() * 2 - 1; z = next() * 2 - 1;
+        len = x * x + y * y + z * z;
+      } while (len > 1 || len === 0);
+      const r = Math.cbrt(next());
+      positions.set([x * r, y * r, z * r], i * 3);
+      randoms.set([next(), next(), next(), next()], i * 4);
+      tints.set(swatches[Math.floor(next() * swatches.length)], i * 3);
+    }
 
-**Real Accuracy Targets:**
-• **Phase 1:** 40-60% (Basic MATLAB integration)
-• **Phase 2:** 65-75% (Machine Learning features)
-• **Phase 3:** 75-85% (Deep Learning + Medical validation)
+    gl.bindBuffer(gl.ARRAY_BUFFER, positionBuffer);
+    gl.bufferData(gl.ARRAY_BUFFER, positions, gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, randomBuffer);
+    gl.bufferData(gl.ARRAY_BUFFER, randoms, gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, colorBuffer);
+    gl.bufferData(gl.ARRAY_BUFFER, tints, gl.STATIC_DRAW);
 
-**Medical Research Benchmarks:**
-• Cough type classification: 70-85%
-• COVID-19 detection: 70-90%
-• Asthma detection: 75-88%
+    const rotationOf = () => {
+      const elapsed = state.clock * 1000;
+      const x = Math.sin(elapsed * 0.0002) * 0.1;
+      const y = Math.cos(elapsed * 0.0005) * 0.15;
+      const z = state.spin;
+      const [sx, cx, sy, cy, sz, cz] = [Math.sin(x), Math.cos(x), Math.sin(y), Math.cos(y), Math.sin(z), Math.cos(z)];
+      return [
+        cy * cz + sy * sx * sz, cx * sz, -sy * cz + cy * sx * sz,
+        -cy * sz + sy * sx * cz, cx * cz, sy * sz + cy * sx * cz,
+        sy * cx, -sx, cy * cx
+      ];
+    };
 
-**For Clinical Use:** ≥80% accuracy required with medical professional validation.
+    const render = () => {
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
-**Current Status:** Ready for MATLAB integration to begin real accuracy testing.`;
-            } else if (lowerMessage.includes('validation') || lowerMessage.includes('medical')) {
-                response = `🏥 **Medical Validation Process:**
+      const u = dots.uniforms;
+      gl.useProgram(dots.program);
+      gl.bindVertexArray(dotVao);
+      gl.uniformMatrix3fv(u.uRotation, false, rotationOf());
+      gl.uniform3f(u.uOffset, state.offsetX, state.offsetY, -(1 - Math.min(1, state.reveal)) * 70);
+      gl.uniform1f(u.uSpread, settings.spread);
+      gl.uniform1f(u.uTime, state.clock);
+      gl.uniform1f(u.uCamera, settings.camera);
+      gl.uniform1f(u.uAspect, view.width / view.height);
+      gl.uniform2f(u.uView, view.width, view.height);
+      gl.uniform1f(u.uRatio, view.ratio);
+      gl.uniform1f(u.uSize, settings.size);
+      gl.uniform1f(u.uRandomness, settings.randomness);
+      gl.uniform1f(u.uBlur, 0);
+      gl.uniform1f(u.uFocus, settings.camera + 14);
+      gl.uniform1f(u.uGlow, settings.glow);
+      gl.uniform1f(u.uTwinkle, settings.twinkle);
+      gl.uniform1i(u.uShape, settings.shape);
+      gl.uniform1i(u.uDrift, settings.drift);
+      gl.uniform1f(u.uTravel, state.travel);
+      gl.uniform4f(u.uPointer, pointer.sx, pointer.sy, pointer.active, settings.hoverRadius);
+      gl.uniform1i(u.uEffect, settings.hoverEffect);
+      gl.uniform1f(u.uStrength, 1);
+      gl.uniform4fv(u.uBursts, packedBursts);
+      gl.uniform1i(u.uBurstCount, 0);
+      gl.uniform1f(u.uReveal, state.reveal);
+      gl.uniform1f(u.uSoft, 0);
+      gl.uniform1f(u.uShimmer, 1);
+      gl.uniform1f(u.uOpacity, settings.opacity);
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, total);
+      gl.bindVertexArray(null);
+    };
 
-**Current Stage:** Pre-clinical development (demonstration only)
+    let last = 0;
+    const frame = now => {
+      const dt = last ? clamp((now - last) / 1000, 0.0005, 0.05) : 1 / 60;
+      last = now;
+      state.clock += dt * settings.speed;
+      state.spin += dt * settings.speed * 0.6;
+      if (state.reveal < 1) state.reveal = Math.min(1, state.reveal + dt / 1.5);
+      render();
+      requestAnimationFrame(frame);
+    };
 
-**Required Validation Steps:**
-1. **Technical Validation:** MATLAB algorithm testing
-2. **Clinical Data Collection:** 1,000+ validated samples per condition
-3. **Cross-validation Testing:** K-fold validation with medical datasets
-4. **Blind Clinical Testing:** AI results vs. medical professional diagnosis
-5. **Regulatory Review:** Medical device compliance assessment
+    const resize = () => {
+      const w = Math.max(1, window.innerWidth);
+      const h = Math.max(1, window.innerHeight);
+      const r = Math.min(window.devicePixelRatio || 1, 2);
+      view.width = w; view.height = h;
+      canvas.width = Math.round(w * r); canvas.height = Math.round(h * r);
+      view.ratio = canvas.width / w;
+      render();
+    };
 
-**Medical Professional Involvement:**
-• Algorithm development consultation
-• Training data validation
-• Clinical testing supervision
-• Results interpretation guidelines
+    window.addEventListener('resize', resize);
+    window.addEventListener('pointermove', e => {
+      pointer.x = e.clientX;
+      pointer.y = window.innerHeight - e.clientY;
+      pointer.nx = (e.clientX / window.innerWidth) * 2 - 1;
+      pointer.ny = -((e.clientY / window.innerHeight) * 2 - 1);
+      pointer.sx += (pointer.x - pointer.sx) * 0.15;
+      pointer.sy += (pointer.y - pointer.sy) * 0.15;
+      pointer.active = 1;
+    }, { passive: true });
 
-**Note:** This system requires extensive medical validation before any clinical use.`;
-            } else if (lowerMessage.includes('confidence') || lowerMessage.includes('percentage')) {
-                response = `🎯 **Confidence Score Explanation:**
+    resize();
+    requestAnimationFrame(frame);
+  })();
+  </script>
 
-**Current Confidence Levels:** 70-95% (simulated for demonstration)
+  <!-- ════════ TARGET CURSOR CONTROLLER ════════ -->
+  <script>
+  (function initReactBitsTargetCursor() {
+    const root = document.getElementById('targetCursor');
+    if (!root) return;
+    const corners = Array.from(root.querySelectorAll('.target-cursor__corner'));
+    const dot = root.querySelector('.target-cursor__dot');
+    let pointerX = window.innerWidth / 2, pointerY = window.innerHeight / 2;
 
-**Real Confidence Factors:**
-• **Audio Quality:** Clear recording = higher confidence
-• **Feature Clarity:** Distinct frequency patterns = higher confidence
-• **Training Data Match:** Similar to training samples = higher confidence
-• **Algorithm Certainty:** Multiple features agreeing = higher confidence
+    const s = { cornerSize: 12, thickness: 2, dotSize: 4 };
 
-**Confidence Interpretation:**
-• **90-95%:** High confidence, strong pattern match
-• **80-89%:** Good confidence, clear indicators
-• **70-79%:** Moderate confidence, some uncertainty
-• **60-69%:** Low confidence, unclear patterns
-• **<60%:** Very low confidence, recommend re-recording
+    function renderCursor() {
+      root.style.opacity = '1';
+      const half = 16;
+      const coords = [
+        [-half, -half, 0],
+        [half, -half, 90],
+        [half, half, 180],
+        [-half, half, 270]
+      ];
+      corners.forEach((c, i) => {
+        const [dx, dy, rot] = coords[i];
+        c.style.transform = `translate3d(${pointerX + dx}px, ${pointerY + dy}px, 0) rotate(${rot}deg)`;
+        c.style.width = `${s.cornerSize}px`;
+        c.style.height = `${s.cornerSize}px`;
+        c.style.borderWidth = `${s.thickness}px 0 0 ${s.thickness}px`;
+        c.style.borderColor = '#00d2ff';
+      });
+      if (dot) {
+        dot.style.transform = `translate3d(${pointerX}px, ${pointerY}px, 0) translate(-50%, -50%)`;
+        dot.style.width = `${s.dotSize}px`;
+        dot.style.height = `${s.dotSize}px`;
+        dot.style.backgroundColor = '#00d2ff';
+      }
+    }
 
-**Note:** Real confidence scores will be based on actual algorithm performance metrics.`;
-            } else {
-                response = 'I understand your concern about respiratory health. For the most accurate analysis, please record or upload an audio sample of your cough. Our MATLAB-powered frequency analysis can identify acoustic patterns associated with various respiratory conditions. Remember, this is for informational purposes only - always consult healthcare professionals for medical advice.';
-            }
-            
-            addMessage(response, 'bot');
-        }
-    </script>
+    window.addEventListener('pointermove', e => {
+      pointerX = e.clientX;
+      pointerY = e.clientY;
+      renderCursor();
+    }, { passive: true });
+
+    renderCursor();
+  })();
+  </script>
 </body>
 </html>

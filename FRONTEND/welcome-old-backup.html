@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>MediCare — AI Health Platform</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --navy:#0B1E33;--teal:#0891B2;--teal-dk:#0E7490;--tint:#ECFEFF;
+  --surface:#F1F5F9;--card:#fff;--border:#E2EAF4;
+  --text:#0B1E33;--muted:#4A6484;--dim:#8BA5BE;
+  --success:#059669;--warn:#D97706;--danger:#DC2626;
+  --sh-sm:0 1px 3px rgba(11,30,51,.06),0 4px 12px rgba(11,30,51,.04);
+  --sh-md:0 2px 8px rgba(11,30,51,.06),0 10px 32px rgba(11,30,51,.07);
+}
+html,body{height:100%}
+body{font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;background:var(--surface);color:var(--text);line-height:1.5}
+
+/* NAV */
+.nav{position:fixed;top:0;left:0;right:0;z-index:100;height:60px;
+  background:rgba(255,255,255,.95);backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;padding:0 20px;gap:12px}
+.nav-logo{display:flex;align-items:center;gap:9px;text-decoration:none;margin-right:auto}
+.nav-mark{width:34px;height:34px;border-radius:8px;background:var(--teal);
+  display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.nav-mark svg{width:18px;height:18px;color:#fff;display:block}
+.nav-brand{font-size:.95rem;font-weight:700;color:var(--navy)}
+.nav-brand b{color:var(--teal);font-weight:800}
+.nav-chip{display:none;align-items:center;gap:8px;padding:5px 11px;
+  background:var(--surface);border:1px solid var(--border);border-radius:7px;
+  font-size:.82rem;font-weight:600;color:var(--text)}
+.nav-chip.show{display:flex}
+.nav-av{width:24px;height:24px;border-radius:50%;background:var(--teal);
+  color:#fff;font-size:.7rem;font-weight:700;display:flex;align-items:center;justify-content:center}
+.btn-nav{padding:7px 18px;border-radius:7px;border:none;cursor:pointer;
+  font-size:.83rem;font-weight:600;transition:background .15s,color .15s}
+.btn-nav.primary{background:var(--teal);color:#fff}
+.btn-nav.primary:hover{background:var(--teal-dk)}
+.btn-nav.outline{background:transparent;color:var(--danger);border:1px solid rgba(220,38,38,.25)}
+.btn-nav.outline:hover{background:rgba(220,38,38,.06)}
+.nav-toggle{width:34px;height:34px;border-radius:7px;background:var(--surface);
+  border:1px solid var(--border);cursor:pointer;display:flex;flex-direction:column;
+  justify-content:center;align-items:center;gap:4px;transition:background .15s;flex-shrink:0}
+.nav-toggle:hover{background:var(--border)}
+.nav-toggle span{width:16px;height:2px;background:var(--navy);border-radius:1px;transition:all .2s}
+.nav-toggle.open span:nth-child(1){transform:translateY(6px) rotate(45deg)}
+.nav-toggle.open span:nth-child(2){opacity:0}
+.nav-toggle.open span:nth-child(3){transform:translateY(-6px) rotate(-45deg)}
+
+/* SIDEBAR */
+.sidebar{position:fixed;top:0;left:-270px;width:270px;height:100vh;
+  background:var(--card);border-right:1px solid var(--border);z-index:200;
+  transition:left .22s ease;display:flex;flex-direction:column}
+.sidebar.open{left:0}
+.sb-overlay{position:fixed;inset:0;background:rgba(11,30,51,.35);z-index:199;
+  opacity:0;visibility:hidden;transition:all .22s}
+.sb-overlay.open{opacity:1;visibility:visible}
+.sb-head{padding:18px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:9px}
+.sb-mark{width:34px;height:34px;border-radius:8px;background:var(--teal);
+  display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.sb-mark svg{width:18px;height:18px;color:#fff;display:block}
+.sb-title{font-size:.9rem;font-weight:700;color:var(--navy)}
+.sb-sub{font-size:.72rem;color:var(--muted);margin-top:1px}
+.sb-label{padding:16px 18px 7px;font-size:.68rem;font-weight:700;
+  letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+.sb-item{display:flex;align-items:center;gap:11px;padding:10px 18px;
+  color:var(--muted);text-decoration:none;border-left:2px solid transparent;
+  transition:all .15s;font-size:.875rem;font-weight:500;cursor:pointer}
+.sb-item:hover{background:var(--surface);color:var(--text);border-left-color:var(--teal)}
+.sb-item.red{color:var(--danger)}
+.sb-item.red:hover{background:rgba(220,38,38,.05);border-left-color:var(--danger)}
+.sb-item svg{width:17px;height:17px;flex-shrink:0;display:block}
+.sb-foot{margin-top:auto;border-top:1px solid var(--border);padding:8px 0}
+
+/* PAGE */
+.page{padding-top:60px;min-height:100vh}
+
+/* HERO */
+.hero{max-width:1100px;margin:0 auto;padding:68px 24px 52px;text-align:center}
+.hero-badge{display:inline-flex;align-items:center;gap:6px;padding:4px 14px;
+  border-radius:100px;background:var(--tint);color:var(--teal-dk);
+  border:1px solid rgba(8,145,178,.18);font-size:.73rem;font-weight:700;
+  letter-spacing:.04em;text-transform:uppercase;margin-bottom:22px}
+.hero-badge svg{width:12px;height:12px;display:block}
+.hero-h1{font-size:clamp(2.1rem,4vw,3rem);font-weight:800;line-height:1.15;
+  color:var(--navy);letter-spacing:-.025em;margin-bottom:14px}
+.hero-h1 span{color:var(--teal)}
+.hero-p{font-size:1.05rem;color:var(--muted);max-width:500px;margin:0 auto 40px;line-height:1.7}
+
+/* STATS STRIP */
+.stats{display:flex;background:var(--card);border:1px solid var(--border);
+  border-radius:12px;overflow:hidden;box-shadow:var(--sh-sm);margin-bottom:60px}
+.stat{flex:1;min-width:100px;padding:18px 28px;text-align:center;border-right:1px solid var(--border)}
+.stat:last-child{border-right:none}
+.stat-n{font-size:1.65rem;font-weight:800;color:var(--navy);letter-spacing:-.02em;display:block}
+.stat-n b{color:var(--teal)}
+.stat-l{font-size:.7rem;font-weight:700;color:var(--dim);text-transform:uppercase;letter-spacing:.06em;margin-top:2px}
+
+/* FEATURES */
+.features{max-width:1100px;margin:0 auto;padding:0 24px 72px}
+.sec-ey{font-size:.71rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--teal);margin-bottom:8px}
+.sec-h2{font-size:1.6rem;font-weight:800;color:var(--navy);letter-spacing:-.02em;margin-bottom:36px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;
+  padding:26px;cursor:pointer;transition:all .18s;box-shadow:var(--sh-sm);
+  display:flex;flex-direction:column;gap:12px;position:relative;overflow:hidden}
+.card::after{content:'';position:absolute;top:0;left:0;right:0;height:3px;
+  background:var(--teal);opacity:0;transition:opacity .18s}
+.card:hover{border-color:var(--teal);box-shadow:var(--sh-md);transform:translateY(-2px)}
+.card:hover::after{opacity:1}
+.card-ic{width:42px;height:42px;border-radius:10px;background:var(--tint);
+  color:var(--teal);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.card-ic svg{width:21px;height:21px;display:block}
+.card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.card-title{font-size:.98rem;font-weight:700;color:var(--navy)}
+.badge{padding:3px 9px;border-radius:4px;font-size:.67rem;font-weight:700;
+  letter-spacing:.03em;text-transform:uppercase;white-space:nowrap}
+.badge.teal{background:var(--tint);color:var(--teal-dk)}
+.badge.green{background:rgba(5,150,105,.09);color:#047857}
+.badge.amber{background:rgba(217,119,6,.1);color:#B45309}
+.card-desc{font-size:.85rem;line-height:1.65;color:var(--muted);flex:1}
+.card-cta{display:flex;align-items:center;gap:5px;font-size:.8rem;font-weight:600;color:var(--teal)}
+.card-cta svg{width:13px;height:13px;display:block;transition:transform .15s}
+.card:hover .card-cta svg{transform:translateX(3px)}
+
+/* FOOTER */
+footer{border-top:1px solid var(--border);background:var(--card);padding:24px;text-align:center}
+footer p{font-size:.78rem;color:var(--dim)}
+.foot-disc{display:inline-flex;align-items:center;gap:6px;color:var(--muted);margin-bottom:5px}
+.foot-disc svg{width:13px;height:13px;color:var(--teal);display:block}
+
+/* MODAL */
+#hospModal{display:none;position:fixed;inset:0;background:rgba(11,30,51,.45);
+  z-index:500;align-items:center;justify-content:center}
+#hospModal.show{display:flex}
+.modal-box{background:#fff;border-radius:12px;padding:28px;max-width:400px;
+  width:90%;box-shadow:0 20px 60px rgba(11,30,51,.18)}
+.modal-box h3{font-size:.95rem;font-weight:700;color:var(--navy);margin-bottom:6px}
+.modal-box p{font-size:.85rem;color:var(--muted);margin-bottom:18px}
+.modal-btns{display:flex;gap:9px;flex-wrap:wrap}
+.modal-btn{padding:9px 16px;border-radius:8px;font-weight:600;font-size:.83rem;cursor:pointer;border:none;transition:background .15s}
+.modal-btn.p{background:var(--teal);color:#fff}
+.modal-btn.p:hover{background:var(--teal-dk)}
+.modal-btn.g{background:var(--surface);color:var(--text);border:1px solid var(--border)}
+.modal-btn.g:hover{background:var(--border)}
+
+/* RESPONSIVE */
+@media(max-width:640px){
+  .hero{padding:48px 16px 40px}
+  .stats{flex-direction:column}
+  .stat{border-right:none;border-bottom:1px solid var(--border)}
+  .stat:last-child{border-bottom:none}
+  .features{padding:0 16px 56px}
+  .nav{padding:0 14px}
+  .nav-chip span{display:none}
+}
+
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.hero{animation:fadeUp .45s ease-out}
+.features{animation:fadeUp .5s ease-out .1s both}
+</style>
+</head>
+<body>
+
+<div class="sb-overlay" id="sbOverlay" onclick="toggleSidebar()"></div>
+<aside class="sidebar" id="sidebar">
+  <div class="sb-head">
+    <div class="sb-mark">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16M4 12h16"/></svg>
+    </div>
+    <div><div class="sb-title">MediCare</div><div class="sb-sub">Health Platform</div></div>
+  </div>
+  <div class="sb-label">Navigation</div>
+  <a href="health-dashboard.html" class="sb-item">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+    Health Dashboard
+  </a>
+  <a href="hospital.html" class="sb-item">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>
+    Nearby Hospitals
+  </a>
+  <div class="sb-foot">
+    <div class="sb-item red" onclick="handleAuth()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+      Sign Out
+    </div>
+  </div>
+</aside>
+
+<nav class="nav">
+  <button class="nav-toggle" id="navToggle" onclick="toggleSidebar()">
+    <span></span><span></span><span></span>
+  </button>
+  <a href="#" class="nav-logo">
+    <div class="nav-mark">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16M4 12h16"/></svg>
+    </div>
+    <span class="nav-brand">Medi<b>Care</b></span>
+  </a>
+  <div class="nav-chip" id="navChip">
+    <div class="nav-av" id="navAv">U</div>
+    <span id="navName">User</span>
+  </div>
+  <button class="btn-nav primary" id="authBtn" onclick="handleAuth()">Sign In</button>
+</nav>
+
+<main class="page">
+  <section class="hero">
+    <div class="hero-badge">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16M4 12h16"/></svg>
+      AI-Powered Healthcare
+    </div>
+    <h1 class="hero-h1">Your Intelligent<br><span>Health Companion</span></h1>
+    <p class="hero-p">Advanced AI consultations, real-time diagnostics, and personalised treatment guidance — available around the clock.</p>
+    <div class="stats">
+      <div class="stat">
+        <span class="stat-n"><span id="sAcc">0</span><b>%</b></span>
+        <div class="stat-l">AI Accuracy</div>
+      </div>
+      <div class="stat">
+        <span class="stat-n">24<b>/7</b></span>
+        <div class="stat-l">Availability</div>
+      </div>
+      <div class="stat">
+        <span class="stat-n"><span id="sCon">0</span><b>K+</b></span>
+        <div class="stat-l">Consultations</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="features">
+    <p class="sec-ey">Platform Features</p>
+    <h2 class="sec-h2">Everything you need</h2>
+    <div class="grid">
+
+      <div class="card" onclick="nav('chatbot')">
+        <div class="card-ic">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+        </div>
+        <div class="card-top">
+          <div class="card-title">AI Health Chatbot</div>
+          <span class="badge teal">Instant</span>
+        </div>
+        <p class="card-desc">Chat with our AI assistant for symptom analysis, wellness guidance, and medication information — 24/7.</p>
+        <div class="card-cta">Start consultation <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></div>
+      </div>
+
+      <div class="card" onclick="nav('cough')">
+        <div class="card-ic">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/><path d="M19 10v2a7 7 0 01-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+        </div>
+        <div class="card-top">
+          <div class="card-title">Cough Analysis</div>
+          <span class="badge teal">AI Diagnosis</span>
+        </div>
+        <p class="card-desc">Upload or record your cough audio. Our AI analyses the acoustic pattern to identify respiratory conditions.</p>
+        <div class="card-cta">Analyse now <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></div>
+      </div>
+
+      <div class="card" onclick="nav('doctor')">
+        <div class="card-ic">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        </div>
+        <div class="card-top">
+          <div class="card-title">Doctor Consultation</div>
+          <span class="badge green">Available</span>
+        </div>
+        <p class="card-desc">AI-powered consultation or connect with verified doctors near you for in-person visits.</p>
+        <div class="card-cta">Book now <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></div>
+      </div>
+
+      <div class="card" onclick="nav('hospitals')">
+        <div class="card-ic">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0118 0z"/><path d="M12 7v6M9 10h6"/></svg>
+        </div>
+        <div class="card-top">
+          <div class="card-title">Nearby Hospitals</div>
+          <span class="badge amber">Location</span>
+        </div>
+        <p class="card-desc">Find hospitals, clinics, and emergency centres close to your location with real-time maps integration.</p>
+        <div class="card-cta">Find nearby <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></div>
+      </div>
+
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p class="foot-disc">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+    MediCare is not a substitute for professional medical advice, diagnosis, or treatment.
+  </p>
+  <p>© 2025 MediCare Health Platform. All rights reserved.</p>
+</footer>
+
+<div id="hospModal">
+  <div class="modal-box">
+    <h3>Nearby Hospitals</h3>
+    <p id="hospLocationText">Finding your location...</p>
+    <div class="modal-btns">
+      <button id="openMapsBtn" class="modal-btn p">Open in Maps</button>
+      <button id="searchHospBtn" class="modal-btn g">Search</button>
+      <button id="closeHospBtn" class="modal-btn g">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+function count(el,to){var n=0,s=Math.ceil(to/60),t=setInterval(function(){n=Math.min(n+s,to);el.textContent=n;if(n>=to)clearInterval(t)},24)}
+window.addEventListener('load',function(){count(document.getElementById('sAcc'),95);count(document.getElementById('sCon'),50);checkAuth()});
+function toggleSidebar(){document.getElementById('sidebar').classList.toggle('open');document.getElementById('sbOverlay').classList.toggle('open');document.getElementById('navToggle').classList.toggle('open')}
+function nav(opt){
+  var m={chatbot:'ai-chat.html',cough:'cough-prediction.html',doctor:'doctor-options.html'};
+  if(m[opt]){window.location.href=m[opt];return}
+  if(opt==='hospitals'){
+    (async function(){
+      if(location.protocol!=='file:'){
+        try{var r=await fetch('/hospital-finder.html',{method:'HEAD'});if(r.ok){window.location.href='/hospital-finder.html';return}}catch(e){}
+        window.open('http://localhost:5000/hospital-finder.html','_blank');
+      }else{
+        var h=location.href.replace(/\\\\/g,'/');
+        window.open(h.replace(/\/FRONTEND\//i,'/BACKEND/public/').replace(/[^/]*$/,'hospital-finder.html'),'_blank');
+      }
+    })();
+  }
+}
+function checkAuth(){
+  var t=localStorage.getItem('authToken'),
+      info=JSON.parse(localStorage.getItem('userInfo')||'{}'),
+      name=info.name||localStorage.getItem('userName')||'',
+      btn=document.getElementById('authBtn'),
+      chip=document.getElementById('navChip'),
+      nm=document.getElementById('navName'),
+      av=document.getElementById('navAv');
+  if(t&&name){btn.textContent='Sign Out';btn.className='btn-nav outline';chip.classList.add('show');nm.textContent=name;av.textContent=name.charAt(0).toUpperCase()}
+  else{btn.textContent='Sign In';btn.className='btn-nav primary';chip.classList.remove('show')}
+}
+function handleAuth(){
+  if(localStorage.getItem('authToken')){if(confirm('Sign out of MediCare?')){localStorage.removeItem('authToken');localStorage.removeItem('userInfo');localStorage.removeItem('userName');checkAuth()}}
+  else{window.location.href='login.html'}
+}
+document.getElementById('closeHospBtn').addEventListener('click',function(){document.getElementById('hospModal').classList.remove('show')});
+document.getElementById('openMapsBtn').addEventListener('click',function(){window.open('https://www.google.com/maps/search/hospitals+near+me','_blank')});
+document.getElementById('searchHospBtn').addEventListener('click',function(){window.open('https://www.google.com/maps/search/hospitals+near+me','_blank')});
+</script>
+</body>
+</html>

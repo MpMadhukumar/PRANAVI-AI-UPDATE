@@ -5,23 +5,25 @@ import dns from "node:dns";
 dns.setDefaultResultOrder("ipv4first");
 
 import dotenv from "dotenv";
+import path from "path";
+import { fileURLToPath } from "url";
+
+// For ES6 modules, we need __dirname equivalent
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
 // Load environment variables FIRST before importing database
+dotenv.config({ path: path.join(__dirname, '.env') });
 dotenv.config();
 
 import express from "express";
 import cors from "cors";
 import multer from "multer";
-import path from "path";
-import { fileURLToPath } from "url";
 import { Client } from "@googlemaps/google-maps-services-js";
 import { connectToDatabase, getConnectionStatus } from './database.js';
 import { User, CoughAnalysis, ChatConversation, MedicalRecord, Doctor } from './models/index.js';
 import { authenticateToken, generateToken, optionalAuth } from './auth-middleware.js';
 import bcrypt from 'bcryptjs';
-
-// For ES6 modules, we need __dirname equivalent
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -50,8 +52,10 @@ app.use(cors({ origin: true, credentials: true }));
 app.use(express.json({ limit: "8mb" }));
 app.use(express.urlencoded({ extended: true, limit: "8mb" }));
 
-// Serve static files from public directory
+// Serve static files from FRONTEND directory first, then fallback to public
+app.use(express.static(path.join(__dirname, "..", "FRONTEND")));
 app.use(express.static(path.join(__dirname, "public")));
+app.get("/favicon.ico", (req, res) => res.status(204).end());
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -113,22 +117,22 @@ async function getDrugInfoFromFDA(drugName) {
   try {
     // Clean up drug name
     const cleanName = drugName.trim().toLowerCase();
-    
+
     // Search OpenFDA for drug label information
     const url = `https://api.fda.gov/drug/label.json?search=openfda.generic_name:"${cleanName}"+openfda.brand_name:"${cleanName}"&limit=1`;
-    
+
     const response = await fetch(url);
     if (!response.ok) {
       return null;
     }
-    
+
     const data = await response.json();
     if (!data.results || data.results.length === 0) {
       return null;
     }
-    
+
     const drugInfo = data.results[0];
-    
+
     return {
       genericName: drugInfo.openfda?.generic_name?.[0] || drugName,
       brandNames: drugInfo.openfda?.brand_name || [],
@@ -186,31 +190,33 @@ async function groqGenerate(contents) {
 }
 
 // Gemini-only: used for image analysis where Groq vision is not accurate enough
-async function geminiOnlyGenerate({ contents, model = "gemini-2.5-flash" }, retryCount = 0) {
-  const maxRetries = 2;
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_API_KEY}`;
-  const res = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      contents,
-      generationConfig: { thinkingConfig: { thinkingBudget: 0 } }  // disable thinking for image JSON tasks
-    }),
-  });
-  if (!res.ok) {
-    const text = await res.text().catch(() => "");
-    if (res.status === 503 && retryCount < maxRetries) {
-      const waitTime = Math.pow(2, retryCount) * 1000;
-      await new Promise(resolve => setTimeout(resolve, waitTime));
-      return geminiOnlyGenerate({ contents, model }, retryCount + 1);
+async function geminiOnlyGenerate({ contents, model = "gemini-3.5-flash" }, retryCount = 0) {
+  const models = [model, "gemini-3.5-flash", "gemini-3.1-flash-image", "gemini-2.5-flash"];
+  let lastErr = null;
+
+  for (const m of Array.from(new Set(models))) {
+    try {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${GEMINI_API_KEY}`;
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ contents }),
+      });
+      if (res.ok) {
+        const json = await res.json();
+        return json?.candidates?.[0]?.content?.parts?.filter(p => !p.thought)?.map((p) => p.text || "").join("\n") || "";
+      }
+      const text = await res.text().catch(() => "");
+      lastErr = new Error(`Gemini error ${res.status} on ${m}: ${text.slice(0, 200)}`);
+      console.warn(`⚠️ Vision model ${m} failed (${res.status}):`, text.slice(0, 100));
+    } catch (e) {
+      lastErr = e;
     }
-    throw new Error(`Gemini error ${res.status}: ${text.slice(0, 400)}`);
   }
-  const json = await res.json();
-  return json?.candidates?.[0]?.content?.parts?.filter(p => !p.thought)?.map((p) => p.text || "").join("\n") || "";
+  throw lastErr || new Error("All image vision models failed");
 }
 
-async function geminiGenerate({ contents, model = "gemini-2.5-flash" }, retryCount = 0) {
+async function geminiGenerate({ contents, model = "gemini-3.5-flash-lite" }, retryCount = 0) {
   // Try Groq FIRST — faster and more reliable (text only)
   if (GROQ_API_KEY) {
     try {
@@ -221,37 +227,30 @@ async function geminiGenerate({ contents, model = "gemini-2.5-flash" }, retryCou
     }
   }
 
-  // Gemini as fallback
-  const maxRetries = 2;
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_API_KEY}`;
-  
-  try {
-    const res = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ contents }),
-    });
-    
-    if (!res.ok) {
-      const text = await res.text().catch(() => "");
-      
-      // If 503 (overloaded), retry with exponential backoff
-      if (res.status === 503 && retryCount < maxRetries) {
-        const waitTime = Math.pow(2, retryCount) * 1000;
-        console.warn(`⚠️ Gemini 503, retrying in ${waitTime/1000}s...`);
-        await new Promise(resolve => setTimeout(resolve, waitTime));
-        return geminiGenerate({ contents, model }, retryCount + 1);
+  // Gemini as fallback with multiple model options
+  const models = [model, "gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-2.5-flash"];
+  let lastErr = null;
+
+  for (const m of Array.from(new Set(models))) {
+    try {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${GEMINI_API_KEY}`;
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ contents }),
+      });
+      if (res.ok) {
+        const json = await res.json();
+        const out = json?.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("\n") || "";
+        if (out) return out;
       }
-      
-      throw new Error(`Gemini error ${res.status}: ${text.slice(0, 400)}`);
+      const text = await res.text().catch(() => "");
+      lastErr = new Error(`Gemini error ${res.status} on ${m}: ${text.slice(0, 200)}`);
+    } catch (e) {
+      lastErr = e;
     }
-    
-    const json = await res.json();
-    const out = json?.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("\n") || "";
-    return out;
-  } catch (error) {
-    throw error;
   }
+  throw lastErr || new Error("All text models failed");
 }
 
 // YouTube search function to suggest relevant videos from top medical channels
@@ -259,7 +258,7 @@ async function suggestYoutubeVideo(diseaseOrCondition) {
   try {
     // Clean up the disease name for search
     const searchQuery = `${diseaseOrCondition} treatment symptoms care`;
-    
+
     // List of top medical YouTube channels to prioritize
     const topMedicalChannels = [
       'Mayo Clinic',
@@ -278,10 +277,10 @@ async function suggestYoutubeVideo(diseaseOrCondition) {
       'NEJM - New England Journal of Medicine',
       'BMJ - British Medical Journal'
     ];
-    
+
     // Use YouTube Data API v3 (you'll need to add YOUTUBE_API_KEY to .env)
     const YOUTUBE_API_KEY = process.env.YOUTUBE_API_KEY;
-    
+
     if (!YOUTUBE_API_KEY) {
       console.warn("[WARN] Missing YOUTUBE_API_KEY in .env - returning generic search");
       return {
@@ -298,7 +297,7 @@ async function suggestYoutubeVideo(diseaseOrCondition) {
 
     while (!bestVideo && searchAttempts < maxAttempts) {
       let currentQuery = searchQuery;
-      
+
       // On different attempts, try different search strategies
       if (searchAttempts === 1) {
         // Try with a specific top channel
@@ -310,10 +309,10 @@ async function suggestYoutubeVideo(diseaseOrCondition) {
       }
 
       const searchUrl = `https://www.googleapis.com/youtube/v3/search?part=snippet&maxResults=10&q=${encodeURIComponent(currentQuery)}&type=video&order=relevance&videoDuration=medium&videoDefinition=high&key=${YOUTUBE_API_KEY}`;
-      
+
       const response = await fetch(searchUrl);
       const data = await response.json();
-      
+
       if (data.items && data.items.length > 0) {
         // Filter and rank videos by channel quality and relevance
         const rankedVideos = data.items
@@ -321,34 +320,34 @@ async function suggestYoutubeVideo(diseaseOrCondition) {
             const channelName = video.snippet.channelTitle;
             const title = video.snippet.title.toLowerCase();
             const description = video.snippet.description.toLowerCase();
-            
+
             let score = 0;
-            
+
             // Higher score for top medical channels
             topMedicalChannels.forEach((topChannel, index) => {
               if (channelName.toLowerCase().includes(topChannel.toLowerCase())) {
                 score += (topMedicalChannels.length - index) * 10; // Higher score for better channels
               }
             });
-            
+
             // Bonus points for medical keywords in title
             const medicalKeywords = ['treatment', 'symptoms', 'causes', 'diagnosis', 'medicine', 'health', 'doctor', 'medical'];
             medicalKeywords.forEach(keyword => {
               if (title.includes(keyword)) score += 2;
             });
-            
+
             // Bonus for educational content indicators
             const educationalKeywords = ['explained', 'guide', 'how to', 'understanding', 'overview', 'basics'];
             educationalKeywords.forEach(keyword => {
               if (title.includes(keyword)) score += 3;
             });
-            
+
             // Penalty for non-medical content
             const spamKeywords = ['click', 'amazing', 'shocking', 'secret', 'miracle'];
             spamKeywords.forEach(keyword => {
               if (title.includes(keyword)) score -= 5;
             });
-            
+
             return {
               video,
               score,
@@ -356,17 +355,17 @@ async function suggestYoutubeVideo(diseaseOrCondition) {
             };
           })
           .sort((a, b) => b.score - a.score); // Sort by score (highest first)
-        
+
         // Get the best video (highest score)
         if (rankedVideos.length > 0 && rankedVideos[0].score > 0) {
           bestVideo = rankedVideos[0].video;
           break;
         }
       }
-      
+
       searchAttempts++;
     }
-    
+
     if (bestVideo) {
       return {
         url: `https://www.youtube.com/watch?v=${bestVideo.id.videoId}`,
@@ -423,53 +422,53 @@ function extractLeadingJSON(s = "") {
     const seg = noFences.slice(start, end);
     try {
       return JSON.parse(seg);
-    } catch {}
+    } catch { }
   }
   const m = noFences.match(/\{[\s\S]*\}/);
   if (m) {
     try {
       return JSON.parse(m[0]);
-    } catch {}
+    } catch { }
   }
   return null;
 }
 
-function extractJsonBlock(s=""){
+function extractJsonBlock(s = "") {
   if (!s) return null;
   const m = s.match(/```json\s*([\s\S]*?)```/i) || s.match(/^\s*\{[\s\S]*\}\s*$/);
   if (!m) return null;
   try { return JSON.parse(m[1] || m[0]); } catch { return null; }
 }
 
-function tryParseJSONBlock(s=""){
+function tryParseJSONBlock(s = "") {
   if (!s) return null;
   const trimmed = s.trim().replace(/^```json/i, "").replace(/```$/, "").trim();
   try { return JSON.parse(trimmed); } catch { return null; }
 }
 
-function escapeHtml(x=""){ return String(x).replace(/[&<>"]/g, m=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;' }[m])); }
+function escapeHtml(x = "") { return String(x).replace(/[&<>"]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m])); }
 
 // B) Server-side JSON processing helpers
-function safeJsonFromBlock(s=""){
-  const t = String(s).trim().replace(/^```json/i,"").replace(/```$/,"").trim();
+function safeJsonFromBlock(s = "") {
+  const t = String(s).trim().replace(/^```json/i, "").replace(/```$/, "").trim();
   try { return JSON.parse(t); } catch { return null; }
 }
 
-function sectionsToHtmlServer(sections=[], safety=""){
-  const lis = s => s.map(i=>`<li>${escapeHtml(i)}</li>`).join("");
+function sectionsToHtmlServer(sections = [], safety = "") {
+  const lis = s => s.map(i => `<li>${escapeHtml(i)}</li>`).join("");
   const blocks = sections.map(sec => `
     <div class="advice">
       <div class="advice-title">${escapeHtml(sec.title || "")}</div>
       <ul>${lis(sec.items || [])}</ul>
     </div>`).join("");
-  return blocks + (safety?`<div class="vax-note">${escapeHtml(safety)}</div>`:"");
+  return blocks + (safety ? `<div class="vax-note">${escapeHtml(safety)}</div>` : "");
 }
 
-function sectionsToHtml(sections=[], safety=""){
+function sectionsToHtml(sections = [], safety = "") {
   const parts = [];
-  for (const sec of sections){
+  for (const sec of sections) {
     if (!sec || !sec.items || !sec.items.length) continue;
-    const lis = sec.items.map(it=>`<li>${escapeHtml(it)}</li>`).join("");
+    const lis = sec.items.map(it => `<li>${escapeHtml(it)}</li>`).join("");
     parts.push(`<div class="advice"><div class="advice-title">${escapeHtml(sec.title)}</div><ul>${lis}</ul></div>`);
   }
   if (safety) parts.push(`<div class="vax-note">${escapeHtml(safety)}</div>`);
@@ -477,39 +476,38 @@ function sectionsToHtml(sections=[], safety=""){
 }
 
 // Fallback: turn "Common:** * A * B ... **Less Common:** * ..." into lists
-function starBulletsToHtml(s=""){
+function starBulletsToHtml(s = "") {
   const blocks = [];
   const re = /\*\*(Common|Less Common|Emergency Signs)\*\*:\s*([^]*?)(?=\*\*|$)/gi;
   let m;
-  while ((m = re.exec(s))){
+  while ((m = re.exec(s))) {
     const title = m[1];
-    const items = m[2].split(/\s*\*\s+/).map(x=>x.trim()).filter(Boolean);
-    if (items.length){
-      blocks.push(`<div class="advice"><div class="advice-title">${escapeHtml(title)}</div><ul>${
-        items.map(it=>`<li>${escapeHtml(it)}</li>`).join("")
-      }</ul></div>`);
+    const items = m[2].split(/\s*\*\s+/).map(x => x.trim()).filter(Boolean);
+    if (items.length) {
+      blocks.push(`<div class="advice"><div class="advice-title">${escapeHtml(title)}</div><ul>${items.map(it => `<li>${escapeHtml(it)}</li>`).join("")
+        }</ul></div>`);
     }
   }
-  if (!blocks.length){
+  if (!blocks.length) {
     // last resort: split by " * " and hope for the best
-    const items = s.split(/\s\*\s+/).map(x=>x.replace(/^\*/, '').trim()).filter(Boolean);
-    if (items.length) return `<ul>${items.map(it=>`<li>${escapeHtml(it)}`).join("")}</ul>`;
+    const items = s.split(/\s\*\s+/).map(x => x.replace(/^\*/, '').trim()).filter(Boolean);
+    if (items.length) return `<ul>${items.map(it => `<li>${escapeHtml(it)}`).join("")}</ul>`;
   }
   return blocks.join("");
 }
 
-function toAnswerHtml(raw, intent){
+function toAnswerHtml(raw, intent) {
   const j = tryParseJSONBlock(raw);
-  if (j && Array.isArray(j.sections)) return sectionsToHtml(j.sections, j.safety||"");
-  
+  if (j && Array.isArray(j.sections)) return sectionsToHtml(j.sections, j.safety || "");
+
   // Legacy vaccine JSON format
   if (j && Array.isArray(j.answer)) {
     const bullets = j.answer.map(li => `<li>${escapeHtml(li)}</li>`).join("");
-    const safety  = j.safety  ? `<div class="vax-note">${escapeHtml(j.safety)}</div>` : "";
+    const safety = j.safety ? `<div class="vax-note">${escapeHtml(j.safety)}</div>` : "";
     const clarify = j.clarify ? `<div class="vax-note"><b>One quick question:</b> ${escapeHtml(j.clarify)}</div>` : "";
     return `<ul>${bullets}</ul>${safety}${clarify}`;
   }
-  
+
   return (intent === "symptoms") ? starBulletsToHtml(raw) : raw;
 }
 
@@ -520,13 +518,13 @@ function removeSkinMentions(t = "") {
 
 // Greeting detector (hi/hello/hey/namaste/etc.)
 function isGreeting(s = "") {
-  const t = s.trim().toLowerCase();
+  const t = s.trim().toLowerCase().replace(/[?!.,]+$/, '');
   if (!t) return false;
-  return /^(hi|hello|hey|hola|namaste|namaskar|vanakkam|hai|yo|sup|good\s*(morning|afternoon|evening))\b/.test(t);
+  return /^(h+i+|h+e+y+|hello+|hola|namaste|namaskar|vanakkam|h+a+i+|yo|sup|good\s*(morning|afternoon|evening))\b/i.test(t);
 }
 
 // Intent detector for remedy requests
-function remedyIntent(t=""){
+function remedyIntent(t = "") {
   const s = t.toLowerCase();
   return /(remedy|remedies|cream|ointment|gel|tablet|tab|medicine|meds|food|diet|avoid|eat|home\s*care|home\s*remedy)/.test(s);
 }
@@ -541,9 +539,9 @@ function isQuestionLike(text = "") {
   const t = normalizeUserText(text);
   if (!t) return false;
   return /\?/.test(t)
-      || /\b(what|why|how|when|where|who)\b/.test(t)
-      || /\b(explain|about|overview|definition|define|meaning of)\b/.test(t)
-      || /\b(symptom|signs|vaccine|booster|cause|prevent|treat|risk|test|prognosis)\b/.test(t);
+    || /\b(what|why|how|when|where|who)\b/.test(t)
+    || /\b(explain|about|overview|definition|define|meaning of)\b/.test(t)
+    || /\b(symptom|signs|vaccine|booster|cause|prevent|treat|risk|test|prognosis)\b/.test(t);
 }
 
 // Map questions to intents (make "overview" catch explain/about)
@@ -560,8 +558,8 @@ function followupIntentRegex(q = "") {
 }
 
 // Intent detector for detailed explanations
-function explainIntent(s=""){
-  const t=(s||"").toLowerCase();
+function explainIntent(s = "") {
+  const t = (s || "").toLowerCase();
   return /\b(explain|detail|bigger|more info|understand|elaborate|teach)\b/.test(t);
 }
 
@@ -587,7 +585,7 @@ async function followupIntentLLM(q) {
     });
     const j = extractLeadingJSON(raw) || {};
     let label = String(j.intent || "").toLowerCase();
-    const allowed = new Set(["symptoms","cause","prevention","treatment","vaccine","risk","prognosis","tests","lifestyle","general"]);
+    const allowed = new Set(["symptoms", "cause", "prevention", "treatment", "vaccine", "risk", "prognosis", "tests", "lifestyle", "general"]);
     if (!allowed.has(label)) label = "general";
     const conf = Math.max(0, Math.min(1, Number(j.confidence || 0)));
     return { intent: label, confidence: conf, topic: j.topic || "" };
@@ -616,8 +614,8 @@ function followupIntent(s = "") {
 }
 
 // --- Detect topical intent ---
-function mentionsCreams(s=""){
-  return /\b(cream|ointment|gel|lotion|topical|calamine|steroid)\b/i.test(s||"");
+function mentionsCreams(s = "") {
+  return /\b(cream|ointment|gel|lotion|topical|calamine|steroid)\b/i.test(s || "");
 }
 
 // --- Minimal dermatology info we want before giving creams ---
@@ -633,31 +631,31 @@ const DERM_REQUIRED = [
 ];
 
 // Which fields are still missing?
-function dermMissing(session){
+function dermMissing(session) {
   const a = session.triage?.answers || {};
   return DERM_REQUIRED.filter(k => !(k in a) || a[k] === "");
 }
 
 // Map each missing key → one short question + expected answer type
-function dermQuestionFor(key){
-  switch(key){
-    case "duration":   return { key, expecting:"duration", q:"How long has the rash been there? (e.g., 5 days, 2 weeks)" };
-    case "severity":   return { key, expecting:"free",     q:"How severe is it right now? (Mild / Moderate / Severe)" };
-    case "location":   return { key, expecting:"location", q:"Where on the body is it? (e.g., elbows, knees, face, groin)" };
-    case "itch":       return { key, expecting:"yesno",    q:"Is it itchy? (Yes/No)" };
-    case "scaling":    return { key, expecting:"yesno",    q:"Do you see white/silvery scaling? (Yes/No)" };
-    case "spreading":  return { key, expecting:"yesno",    q:"Is it spreading or growing? (Yes/No)" };
-    case "discharge":  return { key, expecting:"yesno",    q:"Any discharge or pus? (Yes/No)" };
-    case "bleeding":   return { key, expecting:"yesno",    q:"Any cracking or bleeding? (Yes/No)" };
-    default:           return { key:"note", expecting:"free", q:"Anything else important I should know?" };
+function dermQuestionFor(key) {
+  switch (key) {
+    case "duration": return { key, expecting: "duration", q: "How long has the rash been there? (e.g., 5 days, 2 weeks)" };
+    case "severity": return { key, expecting: "free", q: "How severe is it right now? (Mild / Moderate / Severe)" };
+    case "location": return { key, expecting: "location", q: "Where on the body is it? (e.g., elbows, knees, face, groin)" };
+    case "itch": return { key, expecting: "yesno", q: "Is it itchy? (Yes/No)" };
+    case "scaling": return { key, expecting: "yesno", q: "Do you see white/silvery scaling? (Yes/No)" };
+    case "spreading": return { key, expecting: "yesno", q: "Is it spreading or growing? (Yes/No)" };
+    case "discharge": return { key, expecting: "yesno", q: "Any discharge or pus? (Yes/No)" };
+    case "bleeding": return { key, expecting: "yesno", q: "Any cracking or bleeding? (Yes/No)" };
+    default: return { key: "note", expecting: "free", q: "Anything else important I should know?" };
   }
 }
 
 // When is info "enough" to tailor creams safely?
-function dermEnough(session){
+function dermEnough(session) {
   const a = session.triage?.answers || {};
-  const coreOK = ["duration","severity","location"].every(k => a[k]);
-  let yesNoCount = 0; ["itch","scaling","spreading","discharge","bleeding"].forEach(k=>{
+  const coreOK = ["duration", "severity", "location"].every(k => a[k]);
+  let yesNoCount = 0;["itch", "scaling", "spreading", "discharge", "bleeding"].forEach(k => {
     if (k in a) yesNoCount++;
   });
   return coreOK && yesNoCount >= 2; // tweak if you want more/less
@@ -684,8 +682,8 @@ function parseDurationDays(s = "") {
   // numerals like "3", "10"
   const digit = t.match(/(\d+(?:\.\d+)?)/);
   const word2num = {
-    one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,
-    eleven:11,twelve:12
+    one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10,
+    eleven: 11, twelve: 12
   };
   let n = null;
   if (digit) n = Number(digit[1]);
@@ -737,40 +735,40 @@ function validateAnswer(key, rawText) {
 }
 
 // Type-based validation for AI-generated questions
-function validateByType(expect, raw){ 
-  const t=(raw||"").trim();
-  switch((expect||"free").toLowerCase()){
-    case "yesno": { 
-      const v=parseYesNo(t); 
-      if(!v) return {ok:false,msg:"Please reply **Yes** or **No**."}; 
-      return {ok:true,val:v}; 
+function validateByType(expect, raw) {
+  const t = (raw || "").trim();
+  switch ((expect || "free").toLowerCase()) {
+    case "yesno": {
+      const v = parseYesNo(t);
+      if (!v) return { ok: false, msg: "Please reply **Yes** or **No**." };
+      return { ok: true, val: v };
     }
-    case "duration": { 
-      const d=parseDurationDays(t); 
-      if(d==null) return {ok:false,msg:"Give a duration like **3 days**, **1 week**, or **today**."}; 
-      return {ok:true,val:`${d} day(s)`}; 
+    case "duration": {
+      const d = parseDurationDays(t);
+      if (d == null) return { ok: false, msg: "Give a duration like **3 days**, **1 week**, or **today**." };
+      return { ok: true, val: `${d} day(s)` };
     }
-    case "number": { 
-      const n=Number(t.match(/-?\d+(?:\.\d+)?/)?.[0]); 
-      if(Number.isNaN(n)) return {ok:false,msg:"Please enter a number (e.g., 3)."}; 
-      return {ok:true,val:n}; 
+    case "number": {
+      const n = Number(t.match(/-?\d+(?:\.\d+)?/)?.[0]);
+      if (Number.isNaN(n)) return { ok: false, msg: "Please enter a number (e.g., 3)." };
+      return { ok: true, val: n };
     }
-    case "location": { 
-      if(!t) return {ok:false,msg:"Please mention the body location (e.g., right ear, lower tummy)."}; 
-      return {ok:true,val:t}; 
+    case "location": {
+      if (!t) return { ok: false, msg: "Please mention the body location (e.g., right ear, lower tummy)." };
+      return { ok: true, val: t };
     }
-    default: { 
-      if(!t) return {ok:false,msg:"Please add a few words so I can help."}; 
-      return {ok:true,val:t}; 
+    default: {
+      if (!t) return { ok: false, msg: "Please add a few words so I can help." };
+      return { ok: true, val: t };
     }
   }
 }
 
 // AI helper to suggest the next question
-async function aiSuggestNextQuestion(session){
+async function aiSuggestNextQuestion(session) {
   // build a compact transcript for context
   const hist = (session.triage?.history || []).slice(-12); // last 12 turns
-  const convo = hist.map(h => (h.role==="user" ? `U: ${h.text}` : `A: ${h.text}`)).join("\n");
+  const convo = hist.map(h => (h.role === "user" ? `U: ${h.text}` : `A: ${h.text}`)).join("\n");
 
   // Include image diagnosis as context so questions are condition-specific
   const imageNote = session.last_derma?.top
@@ -778,14 +776,14 @@ async function aiSuggestNextQuestion(session){
     : "";
 
   const contents = [
-    { role:"user", parts:[{ text: TRIAGE_QUESTION_SYSTEM }] },
-    { role:"user", parts:[{ text: "Conversation so far:\n" + (convo || "(empty)") + imageNote }] }
+    { role: "user", parts: [{ text: TRIAGE_QUESTION_SYSTEM }] },
+    { role: "user", parts: [{ text: "Conversation so far:\n" + (convo || "(empty)") + imageNote }] }
   ];
 
   const raw = await geminiGenerate({ contents });
   const j = extractLeadingJSON(raw);
   if (!j || (typeof j !== 'object')) {
-    return { done:false, next_question:"What is your MAIN symptom? (few words)", expecting:"free", key:"main" };
+    return { done: false, next_question: "What is your MAIN symptom? (few words)", expecting: "free", key: "main" };
   }
   // safe defaults
   return {
@@ -871,7 +869,7 @@ async function generateDoctorPlan({ session, focus = "", detail = "detailed" }) 
     creams_topicals: Array.isArray(p.creams_topicals) ? p.creams_topicals : [],
     how_to_use_topicals: Array.isArray(p.how_to_use_topicals) ? p.how_to_use_topicals : [],
     tablets_oral_to_discuss: Array.isArray(p.tablets_oral_to_discuss) ? p.tablets_oral_to_discuss
-                               : (Array.isArray(p.meds_to_discuss) ? p.meds_to_discuss : []),
+      : (Array.isArray(p.meds_to_discuss) ? p.meds_to_discuss : []),
     how_to_use_orals: Array.isArray(p.how_to_use_orals) ? p.how_to_use_orals : [],
 
     prevention: Array.isArray(p.prevention) ? p.prevention : [],
@@ -898,16 +896,16 @@ Use short headings + bullet points. No fluff. Include one-line safety note if re
 Not medical advice.
 `;
 
-function taskByIntent(intent){
-  switch (intent){
-    case "overview":  return "Return JSON exactly as per schema.";
-    case "symptoms":  return "Return JSON sections for Common/ Less common/ Emergency signs.";
-    case "cause":     return "Explain likely causes (2–5 bullets).";
-    case "prevention":return "4–8 practical prevention tips.";
+function taskByIntent(intent) {
+  switch (intent) {
+    case "overview": return "Return JSON exactly as per schema.";
+    case "symptoms": return "Return JSON sections for Common/ Less common/ Emergency signs.";
+    case "cause": return "Explain likely causes (2–5 bullets).";
+    case "prevention": return "4–8 practical prevention tips.";
     case "treatment": return "Safe first-line measures; OTC only if previously advised by a doctor; when to seek care.";
-    case "vaccine":   return "High-level vaccine/booster guidance.";
-    case "tests":     return "Common tests to confirm/rule out; what each checks.";
-    default:          return "Answer directly in 3–6 concise bullets.";
+    case "vaccine": return "High-level vaccine/booster guidance.";
+    case "tests": return "Common tests to confirm/rule out; what each checks.";
+    default: return "Answer directly in 3–6 concise bullets.";
   }
 }
 
@@ -915,14 +913,14 @@ function taskByIntent(intent){
 async function answerFollowUp({ session, userText, intent }) {
   const context = {
     diagnoses: session?.last_plan?.top || [],
-    summary:   session?.last_plan?.summary || ""
+    summary: session?.last_plan?.summary || ""
   };
 
   const system =
-    intent === "overview"  ? OVERVIEW_JSON_SYSTEM :
-    intent === "symptoms"  ? SYMPTOMS_JSON_SYSTEM :
-    intent === "vaccine"   ? VAX_QA_SYSTEM :
-                             QA_BASE_SYSTEM;
+    intent === "overview" ? OVERVIEW_JSON_SYSTEM :
+      intent === "symptoms" ? SYMPTOMS_JSON_SYSTEM :
+        intent === "vaccine" ? VAX_QA_SYSTEM :
+          QA_BASE_SYSTEM;
 
   const raw = await geminiGenerate({
     contents: [
@@ -957,13 +955,13 @@ async function answerFollowupQuestion({ session, userText = "" }) {
 
   const raw = await geminiGenerate({ contents });
   const j = extractLeadingJSON(raw) || {};
-  
+
   // Hard strip: if qa_answer contains known headings, collapse to 1–2 lines
   const H = /(summary|likely causes|what to do now|foods|hydration|red flags)/i;
   if (Array.isArray(j.qa_answer) && j.qa_answer.some(x => H.test(String(x)))) {
-    j.qa_answer = [ "Here's the direct answer without repeating the plan:", String(j.qa_answer.find(x => !H.test(String(x))) || "").slice(0, 240) ];
+    j.qa_answer = ["Here's the direct answer without repeating the plan:", String(j.qa_answer.find(x => !H.test(String(x))) || "").slice(0, 240)];
   }
-  
+
   return {
     qa_answer: Array.isArray(j.qa_answer) ? j.qa_answer : (j.qa_answer ? [String(j.qa_answer)] : []),
     risk_assessment: j.risk_assessment || "",
@@ -1274,36 +1272,36 @@ Rules:
 - Not medical advice.
 `;
 
-function genericNextTurn(session, userText=""){
+function genericNextTurn(session, userText = "") {
   const T = session.triage || (session.triage = {
     expecting: null, key: null, answers: {}, history: []
   });
 
-  const t = (userText||"").trim();
+  const t = (userText || "").trim();
   // keep chat history
-  if (t) T.history.push({ role:"user", text:t });
+  if (t) T.history.push({ role: "user", text: t });
 
   // if we were waiting for a specific type, validate before moving on
-  if (T.expecting){
+  if (T.expecting) {
     const v = validateByType(T.expecting, t);
-    if (!v.ok){
+    if (!v.ok) {
       // re-ask same question with friendly nudge
-      return { done:false, doctor_message:`⚠️ ${v.msg}`, next_question: session.last_question || "Please answer the previous question." };
+      return { done: false, doctor_message: `⚠️ ${v.msg}`, next_question: session.last_question || "Please answer the previous question." };
     }
     // store normalized answer
-    const k = T.key || "answer_" + (Object.keys(T.answers).length+1);
+    const k = T.key || "answer_" + (Object.keys(T.answers).length + 1);
     if (!(k in T.answers)) T.answers[k] = v.val;
     // record assistant echo of what we captured (optional)
-    T.history.push({ role:"assistant", text:`Noted: ${k} = ${v.val}` });
+    T.history.push({ role: "assistant", text: `Noted: ${k} = ${v.val}` });
     T.expecting = null; T.key = null;
   }
 
   // finalize if we already have enough context
   const enough = Object.keys(T.answers).length >= 4;
-  if (enough) return { done:true, finalize:{ answers: T.answers, profile: session.profile } };
+  if (enough) return { done: true, finalize: { answers: T.answers, profile: session.profile } };
 
   // ask Gemini for the next question
-  return { done:false, delegate_ai:true };
+  return { done: false, delegate_ai: true };
 }
 
 // Finalize triage to doctor plan
@@ -1365,7 +1363,7 @@ Return JSON ONLY in this schema:
 app.post("/api/analyze", async (req, res) => {
   try {
     const { symptoms } = req.body;
-    
+
     if (!symptoms || typeof symptoms !== 'string') {
       return res.status(400).json({ error: "Symptoms are required" });
     }
@@ -1404,12 +1402,12 @@ Respond in JSON format:
       { role: "user", parts: [{ text: `Symptoms: ${symptoms}` }] }
     ];
 
-  console.log('🔎 /api/analyze start - symptoms length:', (symptoms || '').length);
-  const gStart = Date.now();
-  const rawResponse = await geminiGenerate({ contents });
-  console.log(`🧠 geminiGenerate took ${Date.now() - gStart} ms`);
-  const parsed = extractLeadingJSON(rawResponse) || {};
-    
+    console.log('🔎 /api/analyze start - symptoms length:', (symptoms || '').length);
+    const gStart = Date.now();
+    const rawResponse = await geminiGenerate({ contents });
+    console.log(`🧠 geminiGenerate took ${Date.now() - gStart} ms`);
+    const parsed = extractLeadingJSON(rawResponse) || {};
+
     const predictedDisease = parsed.disease || "General Health Condition";
     const explanation = parsed.explanation || "";
     const medicines = parsed.medicines || { tablets: [], creams: [], vaccines: [] };
@@ -1613,7 +1611,7 @@ app.post('/api/auth/login', express.json(), async (req, res) => {
 app.get('/api/auth/me', authenticateToken, async (req, res) => {
   try {
     const user = await User.findById(req.userId).select('-passwordHash');
-    
+
     if (!user) {
       return res.status(404).json({
         success: false,
@@ -1664,13 +1662,13 @@ app.post('/api/order', express.json(), (req, res) => {
   }
 });
 
-// Cough Analysis Endpoint - Audio processing and MATLAB integration
-app.post("/api/cough/analyze", optionalAuth, upload.single("audio"), async (req, res) => {
+// Cough Analysis Endpoint - Audio processing and MATLAB integration (aliases /api/predict/audio as well)
+app.post(["/api/cough/analyze", "/api/predict/audio"], optionalAuth, upload.single("audio"), async (req, res) => {
   try {
     if (!req.file) {
-      return res.status(400).json({ 
-        ok: false, 
-        error: "Audio file is required for cough analysis" 
+      return res.status(400).json({
+        ok: false,
+        error: "Audio file is required for cough analysis"
       });
     }
 
@@ -1695,20 +1693,20 @@ app.post("/api/cough/analyze", optionalAuth, upload.single("audio"), async (req,
 
     // Create session for this analysis
     const session = newSession();
-    
+
     // Try MATLAB analysis first, fall back to simulation if MATLAB not available
     let analysisResult;
     let usedMethod = 'simulation';
-    
+
     try {
       console.log('🔬 Attempting MATLAB analysis...');
-      
+
       // Race with timeout — give MATLAB 60s (it needs ~30s just to start up)
       const matlabPromise = callMatlabAnalysis(req.file);
       const timeoutPromise = new Promise((_, reject) => {
         setTimeout(() => reject(new Error('MATLAB timeout - taking too long')), 60000);
       });
-      
+
       analysisResult = await Promise.race([matlabPromise, timeoutPromise]);
       usedMethod = 'matlab';
       console.log('✅ MATLAB analysis completed successfully');
@@ -1718,7 +1716,7 @@ app.post("/api/cough/analyze", optionalAuth, upload.single("audio"), async (req,
       analysisResult.note = 'MATLAB not available - using simulation for demonstration';
       usedMethod = 'simulation';
     }
-    
+
     // Store analysis in session
     session.cough_analysis = {
       originalFilename: req.file.originalname,
@@ -1761,7 +1759,7 @@ app.post("/api/cough/analyze", optionalAuth, upload.single("audio"), async (req,
             rawMatlabResult: analysisResult
           }
         });
-        
+
         await coughAnalysisDoc.save();
         console.log(`🗄️  Saved cough analysis to database (ID: ${coughAnalysisDoc._id})${req.userId ? ` for user ${req.userId}` : ' (anonymous)'}`);
       }
@@ -1781,10 +1779,10 @@ app.post("/api/cough/analyze", optionalAuth, upload.single("audio"), async (req,
 
   } catch (error) {
     console.error("Cough analysis error:", error);
-    res.status(500).json({ 
-      ok: false, 
-      error: "Failed to analyze cough audio", 
-      details: error.message 
+    res.status(500).json({
+      ok: false,
+      error: "Failed to analyze cough audio",
+      details: error.message
     });
   }
 });
@@ -1793,14 +1791,14 @@ app.post("/api/cough/analyze", optionalAuth, upload.single("audio"), async (req,
 async function simulateMatlabCoughAnalysis(audioFile) {
   // Simulate processing time
   await new Promise(resolve => setTimeout(resolve, 2000));
-  
+
   // Generate realistic-looking frequency analysis data
   const baseFreq = 200 + Math.random() * 800; // 200-1000 Hz range
   const dominantFreq = Math.round(baseFreq);
-  
+
   // Determine cough pattern based on frequency
   let pattern, healthStatus, possibleConditions, recommendation;
-  
+
   if (dominantFreq < 300) {
     pattern = "Deep, low-frequency cough";
     healthStatus = "Moderate concern";
@@ -1822,13 +1820,13 @@ async function simulateMatlabCoughAnalysis(audioFile) {
     possibleConditions = "Possible whooping cough or severe respiratory condition";
     recommendation = "Recommend immediate medical consultation";
   }
-  
+
   // Generate frequency spectrum data for visualization
   const frequencySpectrum = [];
   for (let i = 0; i < 100; i++) {
     const freq = i * 50; // 0-5000 Hz range
     let amplitude;
-    
+
     // Create a peak around the dominant frequency
     const distance = Math.abs(freq - dominantFreq);
     if (distance < 100) {
@@ -1836,13 +1834,13 @@ async function simulateMatlabCoughAnalysis(audioFile) {
     } else {
       amplitude = Math.random() * 30 + Math.sin(i / 10) * 15;
     }
-    
+
     frequencySpectrum.push({
       frequency: freq,
       amplitude: Math.max(0, amplitude)
     });
   }
-  
+
   return {
     dominantFrequency: dominantFreq,
     pattern: pattern,
@@ -1860,12 +1858,12 @@ async function simulateMatlabCoughAnalysis(audioFile) {
 async function callMatlabAnalysis(audioFile) {
   const { promises: fsPromises } = await import('fs');
   const { exec } = await import('child_process');
-  
+
   try {
     // Save audio file temporarily - keep original extension
     const tempDir = path.join(__dirname, 'temp');
     await fsPromises.mkdir(tempDir, { recursive: true });
-    
+
     // Determine file extension from original name or mimetype
     let ext = '.wav';
     if (audioFile.originalname) {
@@ -1874,16 +1872,16 @@ async function callMatlabAnalysis(audioFile) {
     } else if (audioFile.mimetype === 'audio/webm') {
       ext = '.webm';
     }
-    
+
     const tempFilePath = path.join(tempDir, `cough_${Date.now()}${ext}`);
     await fsPromises.writeFile(tempFilePath, audioFile.buffer);
-    
+
     console.log(`📁 Saved temp file: ${tempFilePath}`);
-    
+
     // Use MATLAB path from environment or default
     const matlabExe = MATLAB_PATH;
     console.log(`🔬 Using MATLAB path: ${matlabExe}`);
-    
+
     // Quick check if MATLAB executable exists
     try {
       await fsPromises.access(matlabExe);
@@ -1891,34 +1889,34 @@ async function callMatlabAnalysis(audioFile) {
     } catch (err) {
       throw new Error(`MATLAB executable not found at: ${matlabExe}. Please check MATLAB_PATH in .env file.`);
     }
-    
+
     // Call MATLAB script - using simpler cough_analysis function
     const backendPath = __dirname;
-    
+
     // Use the simpler cough_analysis.m which is self-contained
     const matlabCommand = `"${matlabExe}" -batch "addpath('${backendPath}'); result = cough_analysis('${tempFilePath}'); exit"`;
-    
+
     console.log(`🔬 Executing MATLAB analysis...`);
     console.log(`📁 MATLAB command: ${matlabCommand.substring(0, 150)}...`);
-    
+
     return new Promise((resolve, reject) => {
       // Set timeout to 30 seconds to allow MATLAB startup time
       const timeoutId = setTimeout(() => {
         console.warn('⏱️ MATLAB timeout - will use simulation instead');
         reject(new Error('MATLAB analysis timeout after 30 seconds'));
       }, 30000);
-      
+
       exec(matlabCommand, { timeout: 30000, maxBuffer: 1024 * 1024 }, async (error, stdout, stderr) => {
         clearTimeout(timeoutId); // Clear the manual timeout
-        
+
         try {
           console.log('📊 MATLAB output:', stdout);
           if (stderr) console.warn('⚠️ MATLAB stderr:', stderr);
-          
+
           // Read results file that MATLAB should create
           const baseFilePath = tempFilePath.replace(ext, '');
           const resultFile = `${baseFilePath}_result.json`;
-          
+
           // Parse MATLAB output - Check if result file exists FIRST
           let results;
           try {
@@ -1932,30 +1930,30 @@ async function callMatlabAnalysis(audioFile) {
               results = parseMatlabOutput(stdout);
             } catch (parseError) {
               console.error('❌ Failed to parse MATLAB output:', parseError);
-              await fsPromises.unlink(tempFilePath).catch(() => {});
+              await fsPromises.unlink(tempFilePath).catch(() => { });
               reject(new Error(`MATLAB parsing failed: ${parseError.message}`));
               return;
             }
           }
-          
+
           // Only report error if we couldn't get results
           if (error && !results) {
             console.error('❌ MATLAB execution error:', error.message);
-            await fsPromises.unlink(tempFilePath).catch(() => {}); // cleanup
+            await fsPromises.unlink(tempFilePath).catch(() => { }); // cleanup
             reject(new Error(`MATLAB execution failed: ${error.message}`));
             return;
           }
-          
+
           // Clean up temp files
-          await fsPromises.unlink(tempFilePath).catch(() => {});
+          await fsPromises.unlink(tempFilePath).catch(() => { });
           try {
             await fsPromises.unlink(resultFile);
           } catch (e) {
             // Result file might not exist
           }
-          
+
           resolve(results);
-          
+
         } catch (cleanupError) {
           console.warn('Failed to cleanup temp files:', cleanupError);
           if (error) reject(error);
@@ -1963,7 +1961,7 @@ async function callMatlabAnalysis(audioFile) {
         }
       });
     });
-    
+
   } catch (error) {
     throw new Error(`MATLAB analysis setup failed: ${error.message}`);
   }
@@ -1977,14 +1975,14 @@ function parseMatlabOutput(matlabOutput) {
     if (jsonMatch) {
       return JSON.parse(jsonMatch[0]);
     }
-    
+
     // Method 2: If MATLAB outputs specific format
     // Customize this based on your MATLAB output format
     const lines = matlabOutput.split('\n');
     let dominantFreq = 0;
     let pattern = 'Unknown';
     let confidence = 0;
-    
+
     lines.forEach(line => {
       if (line.includes('Dominant Frequency:')) {
         dominantFreq = parseFloat(line.split(':')[1]);
@@ -1996,7 +1994,7 @@ function parseMatlabOutput(matlabOutput) {
         confidence = parseFloat(line.split(':')[1]);
       }
     });
-    
+
     return {
       dominantFrequency: dominantFreq,
       pattern: pattern,
@@ -2006,7 +2004,7 @@ function parseMatlabOutput(matlabOutput) {
       recommendation: 'Consult healthcare professional',
       analysisMethod: 'MATLAB Frequency Domain Analysis'
     };
-    
+
   } catch (error) {
     throw new Error(`Failed to parse MATLAB output: ${error.message}`);
   }
@@ -2014,9 +2012,9 @@ function parseMatlabOutput(matlabOutput) {
 
 app.get("/health", (req, res) => {
   const dbStatus = getConnectionStatus();
-  res.json({ 
-    ok: true, 
-    service: "health-backend", 
+  res.json({
+    ok: true,
+    service: "health-backend",
     port: PORT,
     database: dbStatus.isConnected ? 'connected' : 'disconnected',
     dbName: dbStatus.dbName || null
@@ -2090,7 +2088,7 @@ app.post("/api/generate", upload.single("image"), async (req, res) => {
 // Triage (AI-powered dynamic questioning + Gemini finalization)
 app.post("/api/triage/next", async (req, res) => {
   try {
-    const session     = getSession(req);                 // your session getter
+    const session = getSession(req);                 // your session getter
     const userTextRaw = (req.body?.userText || "").trim();
 
     // Inject image diagnosis into triage context on first chat after image analysis
@@ -2103,17 +2101,28 @@ app.post("/api/triage/next", async (req, res) => {
       session.triage.imageContextInjected = true;
     }
 
+    // 1) Friendly greeting FIRST (handles "hi", "hii?", "hello", "hey!" immediately)
+    if (isGreeting(userTextRaw)) {
+      session.triage = session.triage || { history: [] };
+      session.triage.history.push({ role: "assistant", text: "Hey! I'm your health buddy 😊 How are you feeling today?" });
+      return res.json({
+        ok: true, path: "triage", sessionId: session.id,
+        doctor_message: "Hey! I'm your health buddy 😊 How are you feeling today?",
+        next_question: "What is your MAIN symptom? (few words)", done: false
+      });
+    }
+
     // 👉 D) Most important: short-circuit triage when message is a question
     if (session.mode === "qa" || isQuestionLike(userTextRaw)) {
       try {
         const intent = followupIntentRegex(userTextRaw);
-        const raw    = await answerFollowUp({ session, userText: userTextRaw, intent });
-        
+        const raw = await answerFollowUp({ session, userText: userTextRaw, intent });
+
         // Process JSON responses to HTML on server side
         const j = safeJsonFromBlock(raw);
         const answer_html = j?.sections ? sectionsToHtmlServer(j.sections, j.safety || "")
-                                        : raw; // plain text fallback
-        
+          : raw; // plain text fallback
+
         session.mode = "qa";
         return res.json({ ok: true, path: "qa", intent, answer_html, done: false });
       } catch (e) {
@@ -2122,7 +2131,7 @@ app.post("/api/triage/next", async (req, res) => {
           ok: true,
           path: "qa",
           intent: "overview",
-          answer_html: "<div class='advice'>Sorry, I couldn't fetch that right now. Please try again.</div>",
+          answer_html: "<div class='advice'>I'm here and ready to help! Could you please describe your symptoms or tell me what health concern you are experiencing today?</div>",
           done: false
         });
       }
@@ -2131,17 +2140,6 @@ app.post("/api/triage/next", async (req, res) => {
     // Continue with existing triage logic below...
     const { sessionId = "", userText: raw = "" } = req.body || {};
     const userText = removeSkinMentions(raw);
-
-    // 1) Friendly greeting
-    if (isGreeting(raw)) {
-      session.triage = session.triage || { history: [] };
-      session.triage.history.push({ role:"assistant", text:"Hey! I'm your health buddy 😊 How are you feeling today?" });
-      return res.json({
-        ok:true, path:"triage", sessionId:session.id,
-        doctor_message:"Hey! I'm your health buddy 😊 How are you feeling today?",
-        next_question:"What is your MAIN symptom? (few words)", done:false
-      });
-    }
 
     // 2) Follow-up Q&A (why/prognosis/risk) — answer precisely, no repetition
     if (followupIntent(userText)) {
@@ -2160,7 +2158,7 @@ app.post("/api/triage/next", async (req, res) => {
 
     // 2.5) User asks for creams/ointment/gel — gate behind dermatology questions
     if (mentionsCreams(userText)) {
-      session.triage = session.triage || { history: [], answers: {}, expecting:null, key:null };
+      session.triage = session.triage || { history: [], answers: {}, expecting: null, key: null };
 
       // 1) If we still miss required derm info, ask the NEXT single question.
       const missing = dermMissing(session);
@@ -2193,9 +2191,9 @@ app.post("/api/triage/next", async (req, res) => {
       const plan = await generateDoctorPlan({
         session,
         focus: /home|remed/i.test(userText) ? "home_remedies" :
-               /food|diet/i.test(userText) ? "diet" :
-               /cream|ointment|gel/i.test(userText) ? "topicals" :
-               /tablet|medicine|meds/i.test(userText) ? "orals" : "",
+          /food|diet/i.test(userText) ? "diet" :
+            /cream|ointment|gel/i.test(userText) ? "topicals" :
+              /tablet|medicine|meds/i.test(userText) ? "orals" : "",
         detail: detailLevel
       });
       session.last_plan = plan; // <-- save for follow-up Q&A
@@ -2206,33 +2204,37 @@ app.post("/api/triage/next", async (req, res) => {
     // 3) Regular triage turn
     const out = genericNextTurn(session, userText);
 
-    if (out.delegate_ai){
+    if (out.delegate_ai) {
       const q = await aiSuggestNextQuestion(session);
       // store what we're expecting for next user message
       session.triage.expecting = q.expecting;
       session.triage.key = q.key;
       session.last_question = q.next_question;
-      session.triage.history.push({ role:"assistant", text:q.next_question });
+      session.triage.history.push({ role: "assistant", text: q.next_question });
 
-      return res.json({ ok:true, path:"triage", sessionId:session.id, done:false,
-        doctor_message:"", next_question:q.next_question });
+      return res.json({
+        ok: true, path: "triage", sessionId: session.id, done: false,
+        doctor_message: "", next_question: q.next_question
+      });
     }
 
-    if (out.done && out.finalize){
+    if (out.done && out.finalize) {
       // generate comprehensive doctor plan
       const detailLevel = explainIntent(userText) ? "expanded" : "detailed";
       const plan = await generateDoctorPlan({ session, focus: "", detail: detailLevel });
       session.last_plan = plan; // <-- save for follow-up Q&A
       session.mode = "qa"; // switch to Q&A after giving a plan
-      return res.json({ ok:true, ...plan, done:true });
+      return res.json({ ok: true, ...plan, done: true });
     }
 
     // (Invalid answer branch)
-    return res.json({ ok:true, path:"triage", sessionId:session.id, done:false,
-      doctor_message: out.doctor_message || "", next_question: out.next_question || "" });
+    return res.json({
+      ok: true, path: "triage", sessionId: session.id, done: false,
+      doctor_message: out.doctor_message || "", next_question: out.next_question || ""
+    });
   } catch (e) {
     console.error("triage/next error:", e);
-    res.status(500).json({ ok:false, error:String(e.message||e) });
+    res.status(500).json({ ok: false, error: String(e.message || e) });
   }
 });
 
@@ -2290,7 +2292,7 @@ app.post("/api/fever/next", async (req, res) => {
 app.post("/api/derma/plan", async (req, res) => {
   const { sessionId, symptoms, duration, severity, location } = req.body;
   const session = SESSIONS.get(sessionId);
-  
+
   if (!session) {
     return res.status(400).json({ ok: false, error: "Session not found" });
   }
@@ -2303,7 +2305,7 @@ app.post("/api/derma/plan", async (req, res) => {
     const condition = session.last_derma.top;
     const allConditions = session.last_derma.list || [];
     const imageType = session.last_derma.image_type || "skin";
-    
+
     const symptomList = Array.isArray(symptoms) ? symptoms.join(", ") : symptoms || "";
 
     const universalMedicalSystem = `You are an expert medical doctor providing a comprehensive treatment plan.
@@ -2361,7 +2363,7 @@ Provide a COMPLETE treatment plan for "${condition}". Return this exact JSON sch
 
     const raw = await geminiGenerate({ contents });
     const cond = condition;
-    
+
     const parsed = extractLeadingJSON(raw) || {};
     const normalized = {
       done: true,
@@ -2377,13 +2379,13 @@ Provide a COMPLETE treatment plan for "${condition}". Return this exact JSON sch
       food_plan: Array.isArray(parsed.food_plan) ? parsed.food_plan : [],
       creams_topicals: Array.isArray(parsed.creams_topicals) ? parsed.creams_topicals : [],
       tablets_oral_to_discuss: Array.isArray(parsed.tablets_oral_to_discuss) ? parsed.tablets_oral_to_discuss
-                                : (Array.isArray(parsed.meds_to_discuss) ? parsed.meds_to_discuss : []),
+        : (Array.isArray(parsed.meds_to_discuss) ? parsed.meds_to_discuss : []),
       how_to_use_topicals: Array.isArray(parsed.how_to_use_topicals) ? parsed.how_to_use_topicals : [],
       how_to_use_orals: Array.isArray(parsed.how_to_use_orals) ? parsed.how_to_use_orals : [],
-      prevention: Array.isArray(parsed.prevention) ? parsed.prevention : [],
-      prevention_detailed: Array.isArray(parsed.prevention_detailed) ? parsed.prevention_detailed : [],
+      preventiotion_detailed: Array.isArray(parsed.prevention_detailed) ? parsed.prevention_detailed : [],
       expected_course: parsed.expected_course || "",
-      expected_course_timeline: Array.isArray(parsed.expected_course_timeline) ? parsed.expected_course_timeline : [],
+      expectn: Array.isArray(parsed.prevention) ? parsed.prevention : [],
+      prevened_course_timeline: Array.isArray(parsed.expected_course_timeline) ? parsed.expected_course_timeline : [],
       common_mistakes: Array.isArray(parsed.common_mistakes) ? parsed.common_mistakes : [],
       faqs: Array.isArray(parsed.faqs) ? parsed.faqs : [],
       red_flags: Array.isArray(parsed.red_flags) ? parsed.red_flags : [],
@@ -2391,7 +2393,7 @@ Provide a COMPLETE treatment plan for "${condition}". Return this exact JSON sch
       side_effects_or_complications: Array.isArray(parsed.side_effects_or_complications) ? parsed.side_effects_or_complications : [],
       tags: Array.isArray(parsed.tags) ? parsed.tags : []
     };
-    
+
     // Store plan in session
     session.last_derma.treatment_plan = {
       symptoms: symptomList,
@@ -2400,9 +2402,9 @@ Provide a COMPLETE treatment plan for "${condition}". Return this exact JSON sch
       plan: normalized,
       timestamp: new Date().toISOString()
     };
-    
+
     return res.json({ ok: true, ...normalized });
-    
+
   } catch (e) {
     console.error("Medical plan processing error:", e);
     res.status(500).json({ ok: false, error: String(e.message || e) });
@@ -2460,9 +2462,9 @@ function calcAge(dobISO) {
 app.post("/api/vax/ask", express.json(), async (req, res) => {
   try {
     const { name = "", dob = "", sex = "", question = "" } = req.body || {};
-    if (!question) return res.status(400).json({ ok:false, error:"Missing question" });
+    if (!question) return res.status(400).json({ ok: false, error: "Missing question" });
 
-    const who = `${name||"User"} ${dob?`(DOB ${dob})`:""} ${sex?`[${sex}]`:""}`.trim();
+    const who = `${name || "User"} ${dob ? `(DOB ${dob})` : ""} ${sex ? `[${sex}]` : ""}`.trim();
 
     const contents = [
       { role: "user", parts: [{ text: VAX_QA_SYSTEM }] },
@@ -2473,10 +2475,10 @@ app.post("/api/vax/ask", express.json(), async (req, res) => {
     const raw = await geminiGenerate({ contents });
     const j = extractLeadingJSON(raw) || {};
     const answer = Array.isArray(j.answer) ? j.answer : (j.answer ? [String(j.answer)] : []);
-    return res.json({ ok:true, answer, safety: j.safety || "General information only. Follow your local immunization schedule and clinician advice.", clarify: j.clarify || "" });
+    return res.json({ ok: true, answer, safety: j.safety || "General information only. Follow your local immunization schedule and clinician advice.", clarify: j.clarify || "" });
   } catch (e) {
     console.error("vax/ask error:", e);
-    res.status(500).json({ ok:false, error:String(e.message||e) });
+    res.status(500).json({ ok: false, error: String(e.message || e) });
   }
 });
 
@@ -2488,21 +2490,21 @@ app.post("/api/vax/ask", express.json(), async (req, res) => {
 app.post('/api/drug/info', async (req, res) => {
   try {
     const { drugName } = req.body;
-    
+
     if (!drugName) {
       return res.status(400).json({ ok: false, error: 'Drug name is required' });
     }
-    
+
     const drugInfo = await getDrugInfoFromFDA(drugName);
-    
+
     if (!drugInfo) {
-      return res.json({ 
-        ok: false, 
+      return res.json({
+        ok: false,
         error: 'Drug information not found in FDA database',
         suggestion: 'Try generic name (e.g., "paracetamol" instead of "Tylenol")'
       });
     }
-    
+
     return res.json({
       ok: true,
       drug: drugInfo
@@ -2613,7 +2615,7 @@ Or if asking follow-up question:
         nextStep: 'symptoms'
       });
     }
-    
+
     // Try to extract JSON from response
     let response;
     try {
@@ -2786,7 +2788,7 @@ const DOCTORS_DATABASE = [
     timing: '10:00 AM - 6:00 PM',
     location: { city: 'Palakkad', area: 'Town', lat: 10.7790, lon: 76.6565 }
   },
-  
+
   // Mumbai Doctors (kept for testing)
   {
     id: 'doc1',
@@ -2911,12 +2913,12 @@ function calculateDistance(lat1, lon1, lat2, lon2) {
   const R = 6371; // Earth's radius in km
   const dLat = (lat2 - lat1) * Math.PI / 180;
   const dLon = (lon2 - lon1) * Math.PI / 180;
-  
-  const a = 
+
+  const a =
     Math.sin(dLat / 2) * Math.sin(dLat / 2) +
     Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
     Math.sin(dLon / 2) * Math.sin(dLon / 2);
-  
+
   const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
   return R * c;
 }
@@ -2924,13 +2926,13 @@ function calculateDistance(lat1, lon1, lat2, lon2) {
 // Helper function: Format opening hours
 function formatOpeningHours(openingHours) {
   if (!openingHours) return 'Call for timings';
-  
+
   if (openingHours.weekday_text) {
     const today = new Date().getDay();
     const dayIndex = today === 0 ? 6 : today - 1;
     return openingHours.weekday_text[dayIndex] || 'Call for timings';
   }
-  
+
   return 'Call for timings';
 }
 
@@ -2945,11 +2947,11 @@ function getAvatarForType(types) {
 
 app.post('/api/doctors/search', async (req, res) => {
   try {
-    const { 
-      location, 
-      specialization = 'all', 
-      sortBy = 'distance', 
-      latitude, 
+    const {
+      location,
+      specialization = 'all',
+      sortBy = 'distance',
+      latitude,
       longitude,
       radius = 5000 // 5km default
     } = req.body;
@@ -2957,7 +2959,7 @@ app.post('/api/doctors/search', async (req, res) => {
     // If Google Places API is available and we have user location, use it
     if (GOOGLE_PLACES_API_KEY && latitude && longitude) {
       console.log(`🔍 Searching real doctors near ${latitude}, ${longitude} using Google Places`);
-      
+
       try {
         // Build search query
         let searchQuery = 'doctor';
@@ -3071,11 +3073,11 @@ app.post('/api/doctors/search', async (req, res) => {
 
     let doctors = DOCTORS_DATABASE.filter(doc => {
       const locationMatch = doc.location.city.toLowerCase().includes(location.toLowerCase()) ||
-                           doc.location.area.toLowerCase().includes(location.toLowerCase());
-      
-      const specializationMatch = specialization === 'all' || 
-                                  doc.specialization.toLowerCase() === specialization.toLowerCase();
-      
+        doc.location.area.toLowerCase().includes(location.toLowerCase());
+
+      const specializationMatch = specialization === 'all' ||
+        doc.specialization.toLowerCase() === specialization.toLowerCase();
+
       return locationMatch && specializationMatch;
     });
 
@@ -3106,10 +3108,85 @@ app.post('/api/doctors/search', async (req, res) => {
 
   } catch (error) {
     console.error('Doctor search error:', error);
-    res.status(500).json({ 
-      ok: false, 
-      error: 'Failed to search doctors. Please try again.' 
+    res.status(500).json({
+      ok: false,
+      error: 'Failed to search doctors. Please try again.'
     });
+  }
+});
+
+// ===================================================================
+// NEARBY HOSPITALS API - Google Places & Geo-Search
+// ===================================================================
+app.all(['/api/hospitals/nearby', '/api/hospitals'], async (req, res) => {
+  try {
+    const lat = parseFloat(req.query.lat || req.query.latitude || req.body?.lat || req.body?.latitude);
+    const lon = parseFloat(req.query.lon || req.query.lng || req.query.longitude || req.body?.lon || req.body?.lng || req.body?.longitude);
+    const radius = parseInt(req.query.radius || req.body?.radius, 10) || 25000;
+
+    if (isNaN(lat) || isNaN(lon)) {
+      return res.status(400).json({ ok: false, error: 'Valid latitude and longitude are required' });
+    }
+
+    if (GOOGLE_PLACES_API_KEY) {
+      try {
+        console.log(`🏥 [Hospital Search] Querying Google Places near ${lat}, ${lon} (radius: ${radius}m)`);
+        const response = await googleMapsClient.placesNearby({
+          params: {
+            location: { lat, lng: lon },
+            radius: radius,
+            type: 'hospital',
+            keyword: 'hospital medical center clinic',
+            key: GOOGLE_PLACES_API_KEY
+          }
+        });
+
+        const results = response.data?.results || [];
+        if (results.length > 0) {
+          const hospitals = results.slice(0, 25).map((place, idx) => {
+            const pLat = place.geometry?.location?.lat;
+            const pLon = place.geometry?.location?.lng;
+            const dist = (pLat && pLon) ? calculateDistance(lat, lon, pLat, pLon) : 0;
+            return {
+              id: place.place_id || 'hosp_' + idx,
+              name: place.name,
+              lat: pLat,
+              lon: pLon,
+              distance: dist.toFixed(1),
+              address: place.vicinity || place.formatted_address || '',
+              rating: place.rating || null,
+              reviews: place.user_ratings_total || null,
+              isOpen: place.opening_hours?.open_now,
+              type: place.types?.includes('hospital') ? 'General Hospital' : 'Health Centre / Clinic',
+              googleMapsUrl: place.place_id 
+                ? `https://www.google.com/maps/place/?q=place_id:${place.place_id}`
+                : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place.name + ' ' + (place.vicinity || ''))}`
+            };
+          }).sort((a, b) => parseFloat(a.distance) - parseFloat(b.distance));
+
+          console.log(`✅ [Hospital Search] Found ${hospitals.length} hospitals via Google Places`);
+          return res.json({
+            ok: true,
+            source: 'Google Places API',
+            count: hospitals.length,
+            hospitals
+          });
+        }
+      } catch (gErr) {
+        console.warn('⚠️ Google Places hospital search error:', gErr.message);
+      }
+    }
+
+    // If Google Places returned no results or is unavailable, return empty list cleanly
+    return res.json({
+      ok: true,
+      source: 'none',
+      count: 0,
+      hospitals: []
+    });
+  } catch (err) {
+    console.error('Hospital search API error:', err);
+    res.status(500).json({ ok: false, error: 'Internal server error searching hospitals' });
   }
 });
 
@@ -3117,8 +3194,8 @@ app.post('/api/doctors/search', async (req, res) => {
 // Health Check Endpoint
 // -------------------------------------------------------------------------------------
 app.get('/health', (req, res) => {
-  res.json({ 
-    status: 'ok', 
+  res.json({
+    status: 'ok',
     message: 'Pranava Health AI Backend is running',
     timestamp: new Date().toISOString(),
     version: '1.0.0'
@@ -3136,7 +3213,7 @@ app.get('/api/cough-analyses', authenticateToken, async (req, res) => {
     const analyses = await CoughAnalysis.find({ userId: req.userId })
       .sort({ createdAt: -1 })  // Most recent first
       .limit(100);  // Limit to 100 records
-    
+
     res.json({
       success: true,
       count: analyses.length,
@@ -3155,14 +3232,14 @@ app.get('/api/cough-analyses', authenticateToken, async (req, res) => {
 app.get('/api/cough-analyses/:id', async (req, res) => {
   try {
     const analysis = await CoughAnalysis.findById(req.params.id);
-    
+
     if (!analysis) {
       return res.status(404).json({
         success: false,
         error: 'Analysis not found'
       });
     }
-    
+
     res.json({
       success: true,
       data: analysis
@@ -3183,7 +3260,7 @@ app.get('/api/chat-conversations', authenticateToken, async (req, res) => {
     const conversations = await ChatConversation.find({ userId: req.userId })
       .sort({ createdAt: -1 })  // Most recent first
       .limit(100);  // Limit to 100 records
-    
+
     res.json(conversations);
   } catch (error) {
     console.error('❌ Error fetching conversations:', error);
@@ -3202,7 +3279,7 @@ app.get('/api/chat-conversations', authenticateToken, async (req, res) => {
 app.post('/api/online-doctors/register', async (req, res) => {
   try {
     const { name, email, password, phone, specialization, experience, qualifications,
-            languages, consultationFee, about, slots, registrationNumber, avatar } = req.body;
+      languages, consultationFee, about, slots, registrationNumber, avatar } = req.body;
 
     if (!name || !email || !password || !phone || !specialization || !experience || !consultationFee) {
       return res.status(400).json({ ok: false, error: 'Missing required fields.' });
@@ -3225,7 +3302,7 @@ app.post('/api/online-doctors/register', async (req, res) => {
       consultationFee: Number(consultationFee),
       avatar: avatar || '👨‍⚕️',
       about: about || '',
-      slots: Array.isArray(slots) ? slots : ['9:00 AM','10:00 AM','11:00 AM','2:00 PM','3:00 PM','4:00 PM','5:00 PM'],
+      slots: Array.isArray(slots) ? slots : ['9:00 AM', '10:00 AM', '11:00 AM', '2:00 PM', '3:00 PM', '4:00 PM', '5:00 PM'],
       registrationNumber: registrationNumber || '',
       availableNow: false,
       verified: false
@@ -3316,7 +3393,7 @@ app.put('/api/online-doctors/availability', authenticateToken, async (req, res) 
 // -------------------------------------------------------------------------------------
 // Root endpoint
 app.get('/', (req, res) => {
-  res.json({ 
+  res.json({
     message: 'Welcome to Pranava Health AI API',
     status: 'online',
     endpoints: [

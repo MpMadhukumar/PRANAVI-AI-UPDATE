@@ -10,7 +10,7 @@ export async function connectToDatabase() {
   console.log('🔍 MongoDB URI loaded:', MONGODB_URI ? (MONGODB_URI.includes('mongodb+srv') ? 'Atlas Cloud ✅' : 'Local (fallback)') : 'Not set');
   
   if (isConnected) {
-    console.log('✅ Using existing database connection');
+    console.log(' Using existing database connection');
     return;
   }
 

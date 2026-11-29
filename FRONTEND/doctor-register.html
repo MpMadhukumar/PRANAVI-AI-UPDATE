@@ -1,173 +1,116 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Doctor Registration — Pranava Health</title>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <title>Doctor Portal — Pranava Health</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
   <style>
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    :root {
-      --primary: #e91e8c; --primary2: #f06292;
-      --bg: #fff0f5; --text: #3d1a2e; --muted: #9e5070;
-      --border: rgba(233,30,140,0.18); --green: #059669;
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    :root{
+      --navy:#0B1E33;--teal:#0891B2;--teal-dk:#0E7490;
+      --tint:#ECFEFF;--surface:#F1F5F9;--card:#fff;--border:#E2EAF4;
+      --text:#0B1E33;--muted:#64748B;--green:#059669;--danger:#EF4444;
+      --sh-sm:0 1px 3px rgba(0,0,0,.06),0 1px 2px rgba(0,0,0,.04);
+      --sh-md:0 4px 16px rgba(11,30,51,.08);
     }
-    body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
-
-    .topbar {
-      background: rgba(255,255,255,0.95); backdrop-filter: blur(20px);
-      border-bottom: 1px solid var(--border); padding: 14px 24px;
-      display: flex; align-items: center; gap: 14px; position: sticky; top: 0; z-index: 100;
-      box-shadow: 0 2px 16px rgba(233,30,140,0.08);
-    }
-    .back-btn {
-      display: flex; align-items: center; gap: 6px;
-      background: rgba(233,30,140,0.07); border: 1px solid var(--border);
-      padding: 8px 16px; border-radius: 12px; cursor: pointer;
-      font-size: 0.85rem; font-weight: 600; color: var(--primary);
-      text-decoration: none; transition: all 0.2s;
-    }
-    .back-btn:hover { background: rgba(233,30,140,0.14); }
-    .topbar h1 { font-size: 1.1rem; font-weight: 700; }
-
-    /* TABS */
-    .tab-bar {
-      max-width: 560px; margin: 0 auto; padding: 28px 20px 0;
-      display: flex; gap: 8px;
-    }
-    .tab-btn {
-      flex: 1; padding: 11px; border-radius: 12px; border: 1.5px solid var(--border);
-      background: #fff; color: var(--muted); font-weight: 600; font-size: 0.9rem;
-      cursor: pointer; transition: all 0.2s;
-    }
-    .tab-btn.active { background: linear-gradient(135deg,#e91e8c,#f06292); color: #fff; border-color: var(--primary); }
-
+    body{font-family:'Inter',-apple-system,sans-serif;background:var(--surface);color:var(--text);min-height:100vh}
+    /* NAV */
+    .nav{height:60px;background:rgba(255,255,255,.95);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);box-shadow:var(--sh-sm)}
+    .nav-inner{max-width:1100px;margin:0 auto;padding:0 24px;height:100%;display:flex;align-items:center;gap:32px}
+    .nav-brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:1rem;color:var(--navy);text-decoration:none;flex-shrink:0}
+    .nav-brand svg{color:var(--teal)}
+    .nav-back{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:.83rem;font-weight:600;color:var(--teal);text-decoration:none;padding:7px 14px;border:1px solid rgba(8,145,178,.3);border-radius:10px;transition:all .15s}
+    .nav-back:hover{background:var(--tint)}
+    /* TAB BAR */
+    .tab-bar{max-width:560px;margin:28px auto 0;padding:0 20px;display:flex;gap:8px}
+    .tab-btn{flex:1;padding:11px;border-radius:12px;border:1.5px solid var(--border);background:var(--card);color:var(--muted);font-family:'Inter',sans-serif;font-weight:600;font-size:.9rem;cursor:pointer;transition:all .2s}
+    .tab-btn.active{background:var(--navy);color:#fff;border-color:var(--navy)}
     /* FORM CARD */
-    .form-card {
-      max-width: 560px; margin: 20px auto 40px; background: #fff;
-      border-radius: 22px; border: 1px solid var(--border);
-      box-shadow: 0 4px 32px rgba(233,30,140,0.08); overflow: hidden;
-    }
-    .form-head {
-      background: linear-gradient(135deg, #e91e8c, #f06292);
-      padding: 24px; color: #fff;
-    }
-    .form-head h2 { font-size: 1.2rem; font-weight: 800; margin-bottom: 4px; }
-    .form-head p { font-size: 0.88rem; opacity: 0.9; }
-    .form-body { padding: 28px; }
-
-    .form-group { margin-bottom: 18px; }
-    .form-label { font-size: 0.85rem; font-weight: 600; display: block; margin-bottom: 6px; }
-    .form-label span { color: var(--primary); }
-    .form-input, .form-select, .form-textarea {
-      width: 100%; padding: 11px 14px; border: 1.5px solid var(--border);
-      border-radius: 11px; font-family: 'Inter', sans-serif; font-size: 0.9rem;
-      color: var(--text); background: #fff; transition: border-color 0.2s;
-    }
-    .form-input:focus, .form-select:focus, .form-textarea:focus {
-      outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(233,30,140,0.1);
-    }
-    .form-textarea { resize: vertical; min-height: 80px; }
-    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-
-    /* LANGUAGE CHECKBOXES */
-    .lang-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
-    .lang-chip {
-      padding: 6px 14px; border-radius: 20px; border: 1.5px solid var(--border);
-      background: #fff; color: var(--muted); font-size: 0.82rem; font-weight: 500;
-      cursor: pointer; transition: all 0.15s; user-select: none;
-    }
-    .lang-chip.selected { background: linear-gradient(135deg,#e91e8c,#f06292); color:#fff; border-color:var(--primary); }
-
-    /* SLOT CHIPS */
-    .slots-wrap { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
-    .slot-chip {
-      padding: 6px 12px; border-radius: 9px; border: 1.5px solid var(--border);
-      background: #fff; color: var(--muted); font-size: 0.8rem; font-weight: 500;
-      cursor: pointer; transition: all 0.15s; user-select: none;
-    }
-    .slot-chip.selected { background: linear-gradient(135deg,#e91e8c,#f06292); color:#fff; border-color:var(--primary); }
-
+    .form-card{max-width:560px;margin:20px auto 40px;background:var(--card);border-radius:18px;border:1px solid var(--border);box-shadow:var(--sh-md);overflow:hidden}
+    .form-head{background:var(--navy);padding:24px 28px;color:#fff}
+    .form-head h2{font-size:1.15rem;font-weight:800;margin-bottom:4px}
+    .form-head p{font-size:.87rem;opacity:.75}
+    .form-body{padding:28px}
+    .form-group{margin-bottom:18px}
+    .form-label{font-size:.83rem;font-weight:600;display:block;margin-bottom:6px;color:var(--navy)}
+    .form-label span{color:var(--teal)}
+    .form-input,.form-select,.form-textarea{width:100%;padding:10px 13px;border:1.5px solid var(--border);border-radius:10px;font-family:'Inter',sans-serif;font-size:.88rem;color:var(--text);background:var(--card);transition:border-color .2s;outline:none}
+    .form-input:focus,.form-select:focus,.form-textarea:focus{border-color:var(--teal);box-shadow:0 0 0 3px rgba(8,145,178,.08)}
+    .form-textarea{resize:vertical;min-height:80px}
+    .form-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+    /* CHIPS */
+    .lang-grid,.slots-wrap{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+    .lang-chip,.slot-chip{padding:6px 13px;border-radius:20px;border:1.5px solid var(--border);background:var(--card);color:var(--muted);font-size:.8rem;font-weight:500;cursor:pointer;transition:all .15s;user-select:none}
+    .lang-chip.selected,.slot-chip.selected{background:var(--navy);color:#fff;border-color:var(--navy)}
     /* AVATAR PICKER */
-    .avatar-pick { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
-    .av-opt {
-      width: 48px; height: 48px; border-radius: 50%; border: 2px solid var(--border);
-      display: flex; align-items: center; justify-content: center; font-size: 1.5rem;
-      cursor: pointer; transition: all 0.15s; background: rgba(233,30,140,0.04);
-    }
-    .av-opt.selected { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(233,30,140,0.2); }
-
-    .submit-btn {
-      width: 100%; padding: 14px; border-radius: 13px; border: none;
-      background: linear-gradient(135deg, #e91e8c, #f06292);
-      color: #fff; font-weight: 700; font-size: 1rem; cursor: pointer; margin-top: 8px;
-      transition: all 0.2s;
-    }
-    .submit-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(233,30,140,0.4); }
-    .submit-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
-
-    .msg { padding: 14px 16px; border-radius: 11px; margin-bottom: 18px; font-size: 0.9rem; font-weight: 500; display: none; }
-    .msg.success { background: rgba(16,185,129,0.1); border: 1px solid rgba(16,185,129,0.3); color: #059669; }
-    .msg.error { background: rgba(233,30,140,0.08); border: 1px solid rgba(233,30,140,0.25); color: var(--primary); }
-
+    .avatar-pick{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+    .av-opt{width:44px;height:44px;border-radius:50%;border:2px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:1.4rem;cursor:pointer;transition:all .15s;background:var(--surface)}
+    .av-opt.selected{border-color:var(--teal);box-shadow:0 0 0 3px rgba(8,145,178,.2)}
+    /* SUBMIT BTN */
+    .submit-btn{width:100%;padding:13px;border-radius:12px;border:none;background:var(--navy);color:#fff;font-family:'Inter',sans-serif;font-weight:700;font-size:.95rem;cursor:pointer;margin-top:8px;transition:all .2s}
+    .submit-btn:hover{background:var(--teal-dk)}
+    .submit-btn:disabled{opacity:.5;cursor:not-allowed}
+    /* MSG */
+    .msg{padding:12px 16px;border-radius:10px;margin-bottom:18px;font-size:.87rem;font-weight:500;display:none}
+    .msg.success{background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.25);color:var(--green)}
+    .msg.error{background:rgba(239,68,68,.06);border:1px solid rgba(239,68,68,.2);color:var(--danger)}
     /* DASHBOARD */
-    .dashboard { max-width: 560px; margin: 24px auto 40px; display: none; }
-    .dash-card {
-      background: #fff; border: 1px solid var(--border); border-radius: 20px;
-      overflow: hidden; box-shadow: 0 4px 24px rgba(233,30,140,0.07);
-    }
-    .dash-head {
-      background: linear-gradient(135deg,#e91e8c,#f06292);
-      padding: 22px 24px; color: #fff; display: flex; align-items: center; gap: 14px;
-    }
-    .dash-avatar { font-size: 2.5rem; }
-    .dash-name { font-size: 1.1rem; font-weight: 800; }
-    .dash-spec { font-size: 0.85rem; opacity: 0.9; }
-    .verified-badge { background: rgba(255,255,255,0.25); padding: 3px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 700; margin-top: 4px; display: inline-block; }
-    .dash-body { padding: 24px; }
-    .avail-row { display: flex; align-items: center; justify-content: space-between; padding: 16px; background: rgba(233,30,140,0.04); border-radius: 14px; border: 1px solid var(--border); margin-bottom: 18px; }
-    .avail-label { font-weight: 700; font-size: 0.95rem; }
-    .avail-sub { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
-    .toggle-btn {
-      padding: 10px 22px; border-radius: 11px; border: none; font-weight: 700;
-      font-size: 0.88rem; cursor: pointer; transition: all 0.2s;
-    }
-    .toggle-btn.online { background: linear-gradient(135deg,#10b981,#059669); color:#fff; }
-    .toggle-btn.offline { background: rgba(233,30,140,0.1); border: 1.5px solid var(--border); color: var(--primary); }
-    .status-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 6px; }
-    .status-dot.green { background: #10b981; }
-    .status-dot.grey { background: #ccc; }
-    .logout-btn { width: 100%; padding: 11px; border-radius: 11px; border: 1.5px solid var(--border); background: #fff; color: var(--muted); font-weight: 600; cursor: pointer; margin-top: 10px; }
-    .logout-btn:hover { border-color: var(--primary); color: var(--primary); }
-
+    .dashboard{max-width:560px;margin:24px auto 40px;display:none}
+    .dash-card{background:var(--card);border:1px solid var(--border);border-radius:18px;overflow:hidden;box-shadow:var(--sh-md)}
+    .dash-head{background:var(--navy);padding:22px 24px;color:#fff;display:flex;align-items:center;gap:14px}
+    .dash-avatar-el{font-size:2.4rem}
+    .dash-name{font-size:1.05rem;font-weight:800}
+    .dash-spec{font-size:.84rem;opacity:.8}
+    .verified-badge{background:rgba(255,255,255,.15);padding:3px 10px;border-radius:20px;font-size:.73rem;font-weight:700;margin-top:4px;display:inline-block}
+    .dash-body{padding:24px}
+    .avail-row{display:flex;align-items:center;justify-content:space-between;padding:16px;background:var(--surface);border-radius:12px;border:1px solid var(--border);margin-bottom:18px}
+    .avail-label{font-weight:700;font-size:.93rem;color:var(--navy)}
+    .avail-sub{font-size:.78rem;color:var(--muted);margin-top:2px}
+    .status-dot{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:6px}
+    .status-dot.green{background:#10b981}
+    .status-dot.grey{background:#cbd5e1}
+    .toggle-btn{padding:9px 20px;border-radius:10px;border:none;font-family:'Inter',sans-serif;font-weight:700;font-size:.85rem;cursor:pointer;transition:all .2s}
+    .toggle-btn.online{background:#10b981;color:#fff}
+    .toggle-btn.offline{background:var(--surface);border:1.5px solid var(--border);color:var(--navy)}
+    .dash-info{font-size:.82rem;color:var(--muted);padding:12px 0;border-top:1px solid var(--border);line-height:1.7}
+    .logout-btn{width:100%;padding:10px;border-radius:10px;border:1.5px solid var(--border);background:var(--card);color:var(--muted);font-family:'Inter',sans-serif;font-weight:600;cursor:pointer;margin-top:10px;transition:all .15s}
+    .logout-btn:hover{border-color:var(--danger);color:var(--danger)}
     @media(max-width:520px){
-      .form-row { grid-template-columns: 1fr; }
-      .tab-bar, .form-card, .dashboard { margin-left: 12px; margin-right: 12px; }
+      .form-row{grid-template-columns:1fr}
+      .tab-bar,.form-card,.dashboard{margin-left:14px;margin-right:14px}
     }
   </style>
 </head>
 <body>
 
-<div class="topbar">
-  <a href="online-consultation.html" class="back-btn">← Back</a>
-  <h1>🩺 Doctor Portal — Pranava Health</h1>
-</div>
+<nav class="nav">
+  <div class="nav-inner">
+    <a href="welcome.html" class="nav-brand">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 3c.55 0 1 .45 1 1v3h3c.55 0 1 .45 1 1s-.45 1-1 1h-3v3c0 .55-.45 1-1 1s-1-.45-1-1v-3H8c-.55 0-1-.45-1-1s.45-1 1-1h3V7c0-.55.45-1 1-1z"/></svg>
+      Pranava Health
+    </a>
+    <a href="online-consultation.html" class="nav-back">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+      Back
+    </a>
+  </div>
+</nav>
 
 <!-- TAB BAR -->
 <div class="tab-bar" id="tabBar">
-  <button class="tab-btn active" onclick="switchTab('register')">📝 Register</button>
-  <button class="tab-btn" onclick="switchTab('login')">🔑 Login</button>
+  <button class="tab-btn active" onclick="switchTab('register')">Register</button>
+  <button class="tab-btn" onclick="switchTab('login')">Login</button>
 </div>
 
 <!-- REGISTER FORM -->
 <div class="form-card" id="registerSection">
   <div class="form-head">
-    <h2>👨‍⚕️ Join as a Doctor</h2>
+    <h2>Join as a Doctor</h2>
     <p>Register to appear in Pranava Health's consultation list and receive patient bookings.</p>
   </div>
   <div class="form-body">
     <div class="msg" id="regMsg"></div>
-
     <div class="form-row">
       <div class="form-group">
         <label class="form-label">Full Name <span>*</span></label>
@@ -193,18 +136,12 @@
         <label class="form-label">Specialization <span>*</span></label>
         <select class="form-select" id="reg_spec">
           <option value="">Select...</option>
-          <option>General Physician</option>
-          <option>Dermatologist</option>
-          <option>Pediatrician</option>
-          <option>Cardiologist</option>
-          <option>Gynecologist</option>
-          <option>Orthopedist</option>
-          <option>ENT</option>
-          <option>Diabetologist</option>
-          <option>Psychiatrist</option>
-          <option>Neurologist</option>
-          <option>Ophthalmologist</option>
-          <option>Other</option>
+          <option>General Physician</option><option>Dermatologist</option>
+          <option>Pediatrician</option><option>Cardiologist</option>
+          <option>Gynecologist</option><option>Orthopedist</option>
+          <option>ENT</option><option>Diabetologist</option>
+          <option>Psychiatrist</option><option>Neurologist</option>
+          <option>Ophthalmologist</option><option>Other</option>
         </select>
       </div>
       <div class="form-group">
@@ -218,7 +155,7 @@
         <input class="form-input" id="reg_qual" placeholder="MBBS, MD, etc." />
       </div>
       <div class="form-group">
-        <label class="form-label">Consultation Fee (₹) <span>*</span></label>
+        <label class="form-label">Consultation Fee (Rs.) <span>*</span></label>
         <input class="form-input" id="reg_fee" type="number" min="0" placeholder="e.g. 299" />
       </div>
     </div>
@@ -226,18 +163,16 @@
       <label class="form-label">Medical Council Registration No.</label>
       <input class="form-input" id="reg_regno" placeholder="e.g. MCI-12345" />
     </div>
-
     <div class="form-group">
       <label class="form-label">Avatar</label>
       <div class="avatar-pick" id="avatarPick">
-        <div class="av-opt selected" data-av="👩‍⚕️" onclick="pickAvatar(this)">👩‍⚕️</div>
-        <div class="av-opt" data-av="👨‍⚕️" onclick="pickAvatar(this)">👨‍⚕️</div>
-        <div class="av-opt" data-av="🧑‍⚕️" onclick="pickAvatar(this)">🧑‍⚕️</div>
-        <div class="av-opt" data-av="👩‍🔬" onclick="pickAvatar(this)">👩‍🔬</div>
-        <div class="av-opt" data-av="👨‍🔬" onclick="pickAvatar(this)">👨‍🔬</div>
+        <div class="av-opt selected" data-av="&#x1F469;&#x200D;&#x2695;&#xFE0F;" onclick="pickAvatar(this)">&#x1F469;&#x200D;&#x2695;&#xFE0F;</div>
+        <div class="av-opt" data-av="&#x1F468;&#x200D;&#x2695;&#xFE0F;" onclick="pickAvatar(this)">&#x1F468;&#x200D;&#x2695;&#xFE0F;</div>
+        <div class="av-opt" data-av="&#x1F9D1;&#x200D;&#x2695;&#xFE0F;" onclick="pickAvatar(this)">&#x1F9D1;&#x200D;&#x2695;&#xFE0F;</div>
+        <div class="av-opt" data-av="&#x1F469;&#x200D;&#x1F52C;" onclick="pickAvatar(this)">&#x1F469;&#x200D;&#x1F52C;</div>
+        <div class="av-opt" data-av="&#x1F468;&#x200D;&#x1F52C;" onclick="pickAvatar(this)">&#x1F468;&#x200D;&#x1F52C;</div>
       </div>
     </div>
-
     <div class="form-group">
       <label class="form-label">Languages Spoken</label>
       <div class="lang-grid" id="langGrid">
@@ -252,9 +187,8 @@
         <div class="lang-chip" onclick="toggleChip(this)">Gujarati</div>
       </div>
     </div>
-
     <div class="form-group">
-      <label class="form-label">Available Time Slots <span style="font-weight:400;color:var(--muted)">(select all that apply)</span></label>
+      <label class="form-label">Available Time Slots</label>
       <div class="slots-wrap" id="slotsWrap">
         <div class="slot-chip selected" onclick="toggleChip(this)">9:00 AM</div>
         <div class="slot-chip selected" onclick="toggleChip(this)">10:00 AM</div>
@@ -269,20 +203,18 @@
         <div class="slot-chip" onclick="toggleChip(this)">8:00 PM</div>
       </div>
     </div>
-
     <div class="form-group">
       <label class="form-label">About You <span style="font-weight:400;color:var(--muted)">(optional)</span></label>
       <textarea class="form-textarea" id="reg_about" placeholder="Brief intro — your expertise, hospital affiliation, conditions you treat..."></textarea>
     </div>
-
-    <button class="submit-btn" id="regBtn" onclick="submitRegister()">Register as a Doctor →</button>
+    <button class="submit-btn" id="regBtn" onclick="submitRegister()">Register as a Doctor</button>
   </div>
 </div>
 
 <!-- LOGIN FORM -->
 <div class="form-card" id="loginSection" style="display:none;">
   <div class="form-head">
-    <h2>🔑 Doctor Login</h2>
+    <h2>Doctor Login</h2>
     <p>Log in to manage your availability and see your appointments.</p>
   </div>
   <div class="form-body">
@@ -295,7 +227,7 @@
       <label class="form-label">Password <span>*</span></label>
       <input class="form-input" id="login_password" type="password" placeholder="Your password" />
     </div>
-    <button class="submit-btn" onclick="submitLogin()">Login →</button>
+    <button class="submit-btn" onclick="submitLogin()">Login</button>
   </div>
 </div>
 
@@ -303,11 +235,11 @@
 <div class="dashboard" id="dashSection">
   <div class="dash-card">
     <div class="dash-head">
-      <div class="dash-avatar" id="dash_avatar">👨‍⚕️</div>
+      <div class="dash-avatar-el" id="dash_avatar">&#x1F468;&#x200D;&#x2695;&#xFE0F;</div>
       <div>
         <div class="dash-name" id="dash_name">Dr. Name</div>
         <div class="dash-spec" id="dash_spec">Specialization</div>
-        <div class="verified-badge" id="dash_verified">⏳ Pending Verification</div>
+        <div class="verified-badge" id="dash_verified">Pending Verification</div>
       </div>
     </div>
     <div class="dash-body">
@@ -320,27 +252,24 @@
         </div>
         <button class="toggle-btn offline" id="availToggle" onclick="toggleAvailability()">Go Online</button>
       </div>
-      <div style="font-size:0.85rem;color:var(--muted);padding:12px 0;border-top:1px solid var(--border);">
-        ✅ Your profile is live on the consultation page.<br>
-        📅 When a patient books you, they get a Jitsi video link. Share it to join the call.<br>
-        🔔 Keep this page open to stay visible as "Available Now".
+      <div class="dash-info">
+        Your profile is live on the consultation page.<br>
+        When a patient books you, they get a Jitsi video link. Share it to join the call.<br>
+        Keep this page open to stay visible as "Available Now".
       </div>
-      <button class="logout-btn" onclick="logoutDoctor()">🚪 Logout</button>
+      <button class="logout-btn" onclick="logoutDoctor()">Logout</button>
     </div>
   </div>
 </div>
 
 <script>
   const API = 'http://localhost:5000';
-  let selectedAvatar = '👩‍⚕️';
+  let selectedAvatar = '\u{1F469}\u200D\u2695\uFE0F';
   let doctorToken = localStorage.getItem('doctorToken');
   let doctorInfo  = JSON.parse(localStorage.getItem('doctorInfo') || 'null');
   let isAvailNow  = false;
 
-  // Auto-show dashboard if already logged in
-  if (doctorToken && doctorInfo) {
-    showDashboard(doctorInfo);
-  }
+  if (doctorToken && doctorInfo) showDashboard(doctorInfo);
 
   function switchTab(tab) {
     document.querySelectorAll('.tab-btn').forEach((b,i) => b.classList.toggle('active', (tab==='register'?i===0:i===1)));
@@ -354,9 +283,7 @@
     selectedAvatar = el.dataset.av;
   }
 
-  function toggleChip(el) {
-    el.classList.toggle('selected');
-  }
+  function toggleChip(el) { el.classList.toggle('selected'); }
 
   function getSelected(containerId) {
     return [...document.querySelectorAll('#' + containerId + ' .selected')].map(el => el.textContent.trim());
@@ -379,7 +306,7 @@
     const fee      = document.getElementById('reg_fee').value;
 
     if (!name || !email || !password || !phone || !spec || !exp || !fee) {
-      showMsg('regMsg', 'error', '⚠️ Please fill in all required fields (marked with *).');
+      showMsg('regMsg', 'error', 'Please fill in all required fields (marked with *).');
       return;
     }
 
@@ -408,21 +335,21 @@
         localStorage.setItem('doctorToken', data.token);
         localStorage.setItem('doctorInfo', JSON.stringify(data.doctor));
         doctorToken = data.token;
-        showMsg('regMsg', 'success', '✅ ' + data.message);
+        showMsg('regMsg', 'success', data.message);
         setTimeout(() => showDashboard(data.doctor), 1200);
       } else {
-        showMsg('regMsg', 'error', '❌ ' + data.error);
+        showMsg('regMsg', 'error', data.error);
       }
     } catch (e) {
-      showMsg('regMsg', 'error', '❌ Cannot connect to server. Make sure the backend is running on port 5000.');
+      showMsg('regMsg', 'error', 'Cannot connect to server. Make sure the backend is running on port 5000.');
     }
-    btn.disabled = false; btn.textContent = 'Register as a Doctor →';
+    btn.disabled = false; btn.textContent = 'Register as a Doctor';
   }
 
   async function submitLogin() {
     const email    = document.getElementById('login_email').value.trim();
     const password = document.getElementById('login_password').value;
-    if (!email || !password) { showMsg('loginMsg','error','⚠️ Enter email and password.'); return; }
+    if (!email || !password) { showMsg('loginMsg','error','Enter email and password.'); return; }
 
     try {
       const res = await fetch(API + '/api/online-doctors/login', {
@@ -438,10 +365,10 @@
         isAvailNow  = data.doctor.availableNow;
         showDashboard(data.doctor);
       } else {
-        showMsg('loginMsg', 'error', '❌ ' + data.error);
+        showMsg('loginMsg', 'error', data.error);
       }
     } catch (e) {
-      showMsg('loginMsg', 'error', '❌ Cannot connect to server. Is it running?');
+      showMsg('loginMsg', 'error', 'Cannot connect to server. Is it running?');
     }
   }
 
@@ -450,14 +377,12 @@
     document.getElementById('registerSection').style.display = 'none';
     document.getElementById('loginSection').style.display = 'none';
     document.getElementById('dashSection').style.display = 'block';
-
-    document.getElementById('dash_avatar').textContent = doc.avatar || '👨‍⚕️';
+    document.getElementById('dash_avatar').textContent = doc.avatar || '\u{1F468}\u200D\u2695\uFE0F';
     document.getElementById('dash_name').textContent   = doc.name;
     document.getElementById('dash_spec').textContent   = doc.specialization || '';
     const vbadge = document.getElementById('dash_verified');
-    vbadge.textContent = doc.verified ? '✅ Verified Doctor' : '⏳ Pending Verification';
-    vbadge.style.background = doc.verified ? 'rgba(16,185,129,0.3)' : 'rgba(255,255,255,0.2)';
-
+    vbadge.textContent = doc.verified ? 'Verified Doctor' : 'Pending Verification';
+    vbadge.style.background = doc.verified ? 'rgba(16,185,129,0.3)' : 'rgba(255,255,255,0.15)';
     isAvailNow = doc.availableNow || false;
     updateAvailUI();
   }
@@ -469,13 +394,11 @@
     if (isAvailNow) {
       dot.className = 'status-dot green';
       text.innerHTML = '<span class="status-dot green"></span>You are Online — Patients can see you!';
-      btn.textContent = 'Go Offline';
-      btn.className = 'toggle-btn online';
+      btn.textContent = 'Go Offline'; btn.className = 'toggle-btn online';
     } else {
       dot.className = 'status-dot grey';
       text.innerHTML = '<span class="status-dot grey"></span>You are Offline';
-      btn.textContent = 'Go Online';
-      btn.className = 'toggle-btn offline';
+      btn.textContent = 'Go Online'; btn.className = 'toggle-btn offline';
     }
   }
 
@@ -491,7 +414,6 @@
       if (data.ok) {
         isAvailNow = data.availableNow;
         updateAvailUI();
-        // Update stored info
         const info = JSON.parse(localStorage.getItem('doctorInfo') || '{}');
         info.availableNow = isAvailNow;
         localStorage.setItem('doctorInfo', JSON.stringify(info));
